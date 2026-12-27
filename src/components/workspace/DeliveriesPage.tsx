@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { FilterSheet } from './FilterSheet';
 
 interface DeliveriesPageProps {
   onNavigate: (path: string) => void;
@@ -122,6 +123,7 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
   const [query, setQuery] = useState('');
   const [destFilter, setDestFilter] = useState('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const filtered = useMemo(() => {
     return DELIVERIES.filter((d) => {
@@ -138,6 +140,26 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
       return true;
     });
   }, [tab, query, destFilter]);
+
+  const filterControls = (
+    <>
+      <select
+        className="hc-docs-select"
+        value={destFilter}
+        onChange={(e) => setDestFilter(e.target.value)}
+        aria-label="Destination"
+      >
+        <option value="all">Destination</option>
+        <option value="Tally">Tally</option>
+        <option value="CSV">CSV</option>
+      </select>
+      <select className="hc-docs-select" aria-label="Date range" defaultValue="all">
+        <option value="all">Date range</option>
+        <option value="7d">Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+      </select>
+    </>
+  );
 
   return (
     <WorkspaceLayout
@@ -185,9 +207,7 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
         <button
           type="button"
           className="hc-ws-action-link"
-          onClick={() =>
-            setNotice('Integrations screen (Screen 09) is not yet implemented.')
-          }
+          onClick={() => onNavigate('/workspace/integrations')}
         >
           Manage integrations ↗
         </button>
@@ -248,24 +268,20 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
             aria-label="Search deliveries"
           />
         </div>
-        <select
-          className="hc-docs-select"
-          value={destFilter}
-          onChange={(e) => setDestFilter(e.target.value)}
-          aria-label="Destination"
-        >
-          <option value="all">Destination</option>
-          <option value="Tally">Tally</option>
-          <option value="CSV">CSV</option>
-        </select>
-        <select className="hc-docs-select" aria-label="Date range" defaultValue="all">
-          <option value="all">Date range</option>
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
-        </select>
         <button
           type="button"
-          className="hc-docs-col-btn"
+          className="hc-mobile-filter-btn"
+          onClick={() => setFilterOpen(true)}
+        >
+          <span>Filters</span>
+          {destFilter !== 'all' && (
+            <span className="hc-mobile-filter-badge">1</span>
+          )}
+        </button>
+        <div className="hc-desktop-filters">{filterControls}</div>
+        <button
+          type="button"
+          className="hc-docs-col-btn hc-desktop-only-ctrl"
           aria-label="Refresh deliveries"
           onClick={() =>
             setNotice('Live refresh requires a connected deliveries API.')
@@ -275,9 +291,17 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
         </button>
       </div>
 
-      {/* Table */}
+      <FilterSheet
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter deliveries"
+      >
+        {filterControls}
+      </FilterSheet>
+
+      {/* Desktop Table + Mobile Delivery Cards */}
       <div className="hc-ws-card">
-        <div className="hc-table-wrap">
+        <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table hc-docs-table">
             <thead>
               <tr>
@@ -333,6 +357,44 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
             </tbody>
           </table>
         </div>
+
+        <ul className="hc-mobile-records" aria-label="Deliveries list">
+          {filtered.length === 0 ? (
+            <li className="hc-docs-empty">No deliveries match your current filters.</li>
+          ) : (
+            filtered.map((d) => (
+              <li key={d.id} className="hc-mrec">
+                <div className="hc-mrec__row">
+                  <span className="hc-mrec__id">{d.id}</span>
+                  <span className="hc-mrec__amt">{d.amount}</span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--sub">
+                  <span className="hc-mrec__muted">
+                    {d.vendor} · {d.destination}
+                  </span>
+                  <span className="hc-mrec__file">{d.reference}</span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--foot">
+                  <span className="hc-ws-status hc-mrec__status">
+                    <span className={`hc-ws-dot hc-ws-dot--${d.dot}`} />
+                    <span>{d.status}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="hc-ws-action-link"
+                    onClick={() =>
+                      setNotice(
+                        `${d.action} for ${d.id} requires a connected deliveries backend.`
+                      )
+                    }
+                  >
+                    {d.action} →
+                  </button>
+                </div>
+              </li>
+            ))
+          )}
+        </ul>
       </div>
 
       {/* Pagination */}
@@ -362,4 +424,3 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
     </WorkspaceLayout>
   );
 };
-

@@ -68,6 +68,7 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
     <WorkspaceLayout
       activeNav="evaluation"
       breadcrumb="Evaluation lab"
+      breadcrumbGroup="Development"
       onNavigate={onNavigate}
     >
       <div className="hc-dash-header">
@@ -131,7 +132,7 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
 
       {tab === 'overview' && (
         <>
-          {/* Unified 4-metric container */}
+          {/* Unified 4-metric container (2x2 on mobile) */}
           <section className="hc-dash-metrics" aria-label="Benchmark metrics (illustrative)">
             <div className="hc-dash-metric">
               <span className="hc-dash-metric__label">Field accuracy</span>
@@ -206,7 +207,7 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
         </>
       )}
 
-      {/* Recent Benchmark Runs */}
+      {/* Recent Benchmark Runs (Desktop Table + Mobile Run Cards) */}
       <section className="hc-ws-card" aria-labelledby="evlab-runs-title">
         <div className="hc-ws-card__header">
           <h2 id="evlab-runs-title" className="hc-ws-card__title">
@@ -220,7 +221,8 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
             View all runs →
           </button>
         </div>
-        <div className="hc-table-wrap">
+
+        <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table">
             <thead>
               <tr>
@@ -251,6 +253,25 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
             </tbody>
           </table>
         </div>
+
+        <ul className="hc-mobile-records" aria-label="Benchmark runs list">
+          {RUNS.map((r) => (
+            <li key={r.id} className="hc-mrec">
+              <div className="hc-mrec__row">
+                <span className="hc-mrec__id">{r.id}</span>
+                <span className="hc-mrec__amt">{r.accuracy}</span>
+              </div>
+              <div className="hc-mrec__row hc-mrec__row--sub">
+                <span className="hc-mrec__muted">{r.dataset} · {r.docs} docs</span>
+                <span className="hc-ws-status hc-mrec__status">
+                  <span className="hc-ws-dot hc-ws-dot--green" />
+                  <span>{r.status}</span>
+                </span>
+              </div>
+              <div className="hc-mrec__foot">{r.executed}</div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <div className="hc-dash-meta">

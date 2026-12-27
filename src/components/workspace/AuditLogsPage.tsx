@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { FilterSheet } from './FilterSheet';
 
 interface AuditLogsPageProps {
   onNavigate: (path: string) => void;
@@ -143,6 +144,10 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
   const [actorFilter, setActorFilter] = useState('all');
   const [outcomeFilter, setOutcomeFilter] = useState('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const activeFilters =
+    (actorFilter !== 'all' ? 1 : 0) + (outcomeFilter !== 'all' ? 1 : 0);
 
   const filtered = useMemo(() => {
     return EVENTS.filter((ev) => {
@@ -161,10 +166,44 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
     });
   }, [tab, query, actorFilter, outcomeFilter]);
 
+  const filterControls = (
+    <>
+      <select className="hc-docs-select" aria-label="Date range" defaultValue="7d">
+        <option value="7d">Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+      </select>
+      <select
+        className="hc-docs-select"
+        value={actorFilter}
+        onChange={(e) => setActorFilter(e.target.value)}
+        aria-label="Actor"
+      >
+        <option value="all">All actors</option>
+        <option value="System">System</option>
+        <option value="Syed Mateen">Syed Mateen</option>
+        <option value="Pragya Pandey">Pragya Pandey</option>
+        <option value="Aparajita Singh">Aparajita Singh</option>
+        <option value="MCP client">MCP client</option>
+      </select>
+      <select
+        className="hc-docs-select"
+        value={outcomeFilter}
+        onChange={(e) => setOutcomeFilter(e.target.value)}
+        aria-label="Outcome"
+      >
+        <option value="all">All outcomes</option>
+        <option value="Success">Success</option>
+        <option value="Attention">Attention</option>
+        <option value="Blocked">Blocked</option>
+      </select>
+    </>
+  );
+
   return (
     <WorkspaceLayout
       activeNav="audit-logs"
       breadcrumb="Audit logs"
+      breadcrumbGroup="Management"
       onNavigate={onNavigate}
     >
       <div className="hc-dash-header">
@@ -191,7 +230,9 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
           <div className="hc-upload-company__label">Accounting company</div>
           <div className="hc-upload-company__name">ABC Enterprises</div>
         </div>
-        <span className="hc-appr-count">All timestamps in IST (UTC+05:30)</span>
+        <span className="hc-appr-count hc-hide-mobile">
+          All timestamps in IST (UTC+05:30)
+        </span>
       </section>
 
       {notice && (
@@ -229,40 +270,31 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
             aria-label="Search audit events"
           />
         </div>
-        <select className="hc-docs-select" aria-label="Date range" defaultValue="7d">
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
-        </select>
-        <select
-          className="hc-docs-select"
-          value={actorFilter}
-          onChange={(e) => setActorFilter(e.target.value)}
-          aria-label="Actor"
+        <button
+          type="button"
+          className="hc-mobile-filter-btn"
+          onClick={() => setFilterOpen(true)}
         >
-          <option value="all">All actors</option>
-          <option value="System">System</option>
-          <option value="Syed Mateen">Syed Mateen</option>
-          <option value="Pragya Pandey">Pragya Pandey</option>
-          <option value="Aparajita Singh">Aparajita Singh</option>
-          <option value="MCP client">MCP client</option>
-        </select>
-        <select
-          className="hc-docs-select"
-          value={outcomeFilter}
-          onChange={(e) => setOutcomeFilter(e.target.value)}
-          aria-label="Outcome"
-        >
-          <option value="all">All outcomes</option>
-          <option value="Success">Success</option>
-          <option value="Attention">Attention</option>
-          <option value="Blocked">Blocked</option>
-        </select>
-        <span className="hc-appr-count">248 events</span>
+          <span>Filters</span>
+          {activeFilters > 0 && (
+            <span className="hc-mobile-filter-badge">{activeFilters}</span>
+          )}
+        </button>
+        <div className="hc-desktop-filters">{filterControls}</div>
+        <span className="hc-appr-count hc-hide-mobile">248 events</span>
       </div>
 
-      {/* Table */}
+      <FilterSheet
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter audit events"
+      >
+        {filterControls}
+      </FilterSheet>
+
+      {/* Table + Mobile Timeline Records */}
       <div className="hc-ws-card">
-        <div className="hc-table-wrap">
+        <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table hc-docs-table">
             <thead>
               <tr>
@@ -314,6 +346,37 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
             </tbody>
           </table>
         </div>
+
+        <ul className="hc-mobile-records" aria-label="Audit events list">
+          {filtered.length === 0 ? (
+            <li className="hc-docs-empty">No audit events match your current filters.</li>
+          ) : (
+            filtered.map((ev) => (
+              <li key={`${ev.time}-${ev.resource}`} className="hc-mrec">
+                <div className="hc-mrec__row">
+                  <span className="hc-mrec__id">{ev.event}</span>
+                  <span className="hc-ws-status hc-mrec__status">
+                    <span className={`hc-ws-dot hc-ws-dot--${ev.dot}`} />
+                    <span>{ev.outcome}</span>
+                  </span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--sub">
+                  <span className="hc-mrec__muted">{ev.detail}</span>
+                  <span className="hc-mrec__ref">{ev.resource}</span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--foot">
+                  <span className="hc-ws-status">
+                    <span className="hc-audit-avatar" aria-hidden="true">
+                      {ev.initials}
+                    </span>
+                    <span className="hc-mrec__file">{ev.actor} · {ev.source}</span>
+                  </span>
+                  <span className="hc-mrec__file">{ev.time}</span>
+                </div>
+              </li>
+            ))
+          )}
+        </ul>
       </div>
 
       {/* Pagination */}

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { FilterSheet } from './FilterSheet';
 
 interface DocumentsPageProps {
   onNavigate: (path: string) => void;
@@ -135,6 +136,10 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selected, setSelected] = useState<string[]>([]);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  const activeFilterCount =
+    (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
 
   const filteredDocs = useMemo(() => {
     return SAMPLE_DOCS.filter((doc) => {
@@ -165,6 +170,43 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
   };
+
+  const renderFilterSelects = () => (
+    <>
+      <select
+        className="hc-docs-select"
+        value={typeFilter}
+        onChange={(e) => setTypeFilter(e.target.value)}
+        aria-label="Document type"
+      >
+        <option value="all">Document type</option>
+        <option value="Invoice">Invoice</option>
+        <option value="Receipt">Receipt</option>
+      </select>
+
+      <select className="hc-docs-select" aria-label="Date range" defaultValue="all">
+        <option value="all">Date range</option>
+        <option value="7d">Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+      </select>
+
+      <select
+        className="hc-docs-select"
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        aria-label="Status"
+      >
+        <option value="all">Status</option>
+        <option value="Needs review">Needs review</option>
+        <option value="Posted (Tally)">Posted (Tally)</option>
+        <option value="Awaiting approval">Awaiting approval</option>
+        <option value="Exported (CSV)">Exported (CSV)</option>
+        <option value="Reconciliation required">Reconciliation required</option>
+        <option value="Processing">Processing</option>
+        <option value="Approved">Approved</option>
+      </select>
+    </>
+  );
 
   return (
     <WorkspaceLayout
@@ -236,47 +278,27 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <select
-          className="hc-docs-select"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          aria-label="Document type"
+        <button
+          type="button"
+          className="hc-mobile-filter-btn"
+          onClick={() => setFilterSheetOpen(true)}
         >
-          <option value="all">Document type</option>
-          <option value="Invoice">Invoice</option>
-          <option value="Receipt">Receipt</option>
-        </select>
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="hc-mobile-filter-badge">{activeFilterCount}</span>
+          )}
+        </button>
 
-        <select className="hc-docs-select" aria-label="Date range" defaultValue="all">
-          <option value="all">Date range</option>
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
-        </select>
+        <div className="hc-desktop-filters">{renderFilterSelects()}</div>
 
-        <select
-          className="hc-docs-select"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Status"
-        >
-          <option value="all">Status</option>
-          <option value="Needs review">Needs review</option>
-          <option value="Posted (Tally)">Posted (Tally)</option>
-          <option value="Awaiting approval">Awaiting approval</option>
-          <option value="Exported (CSV)">Exported (CSV)</option>
-          <option value="Reconciliation required">Reconciliation required</option>
-          <option value="Processing">Processing</option>
-          <option value="Approved">Approved</option>
-        </select>
-
-        <select className="hc-docs-select" aria-label="Filters" defaultValue="all">
+        <select className="hc-docs-select hc-desktop-only-ctrl" aria-label="Filters" defaultValue="all">
           <option value="all">Filters</option>
           <option value="flagged">With flags</option>
         </select>
 
         <button
           type="button"
-          className="hc-docs-col-btn"
+          className="hc-docs-col-btn hc-desktop-only-ctrl"
           aria-label="Column visibility"
           title="Column visibility"
         >
@@ -287,9 +309,17 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Documents Table */}
+      <FilterSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="Filter documents"
+      >
+        {renderFilterSelects()}
+      </FilterSheet>
+
+      {/* Documents Table (Desktop) + Mobile Record Cards */}
       <div className="hc-ws-card">
-        <div className="hc-table-wrap">
+        <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table hc-docs-table">
             <thead>
               <tr>
@@ -358,7 +388,10 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => setOpenMenu(null)}
+                            onClick={() => {
+                              setOpenMenu(null);
+                              onNavigate('/workspace/documents/review');
+                            }}
                           >
                             View details
                           </button>
@@ -381,6 +414,42 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
             </tbody>
           </table>
         </div>
+
+        {/* Purpose-built mobile document records */}
+        <ul className="hc-mobile-records" aria-label="Documents list">
+          {filteredDocs.length === 0 ? (
+            <li className="hc-docs-empty">No documents match your current filters.</li>
+          ) : (
+            filteredDocs.map((doc) => (
+              <li key={doc.id} className="hc-mrec-wrap">
+                <button
+                  type="button"
+                  className="hc-mrec"
+                  onClick={() => onNavigate('/workspace/documents/review')}
+                >
+                  <div className="hc-mrec__row">
+                    <span className="hc-mrec__id">{doc.id}</span>
+                    <span className="hc-mrec__amt">{doc.amount ?? '—'}</span>
+                  </div>
+                  <div className="hc-mrec__row hc-mrec__row--sub">
+                    <span className="hc-mrec__muted">
+                      {doc.vendor ?? 'Processing…'}
+                      {doc.type ? ` · ${doc.type}` : ''}
+                    </span>
+                    <span className="hc-mrec__file">{doc.updated}</span>
+                  </div>
+                  <div className="hc-mrec__row hc-mrec__row--foot">
+                    <span className="hc-ws-status hc-mrec__status">
+                      <span className={`hc-ws-dot hc-ws-dot--${doc.dot}`} />
+                      <span>{doc.status}</span>
+                    </span>
+                    <span className="hc-mrec__cta">Review →</span>
+                  </div>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
       </div>
 
       {/* Pagination */}

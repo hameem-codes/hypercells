@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { FilterSheet } from './FilterSheet';
 
 interface MappingsPageProps {
   onNavigate: (path: string) => void;
@@ -105,6 +106,10 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const activeFilters =
+    (statusFilter !== 'all' ? 1 : 0) + (sourceFilter !== 'all' ? 1 : 0);
 
   const filtered = useMemo(() => {
     if (tab !== 'vendor') return [];
@@ -123,10 +128,37 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
     });
   }, [tab, query, statusFilter, sourceFilter]);
 
+  const filterControls = (
+    <>
+      <select
+        className="hc-docs-select"
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        aria-label="Status"
+      >
+        <option value="all">All statuses</option>
+        <option value="Active">Active</option>
+        <option value="Needs review">Needs review</option>
+        <option value="Disabled">Disabled</option>
+      </select>
+      <select
+        className="hc-docs-select"
+        value={sourceFilter}
+        onChange={(e) => setSourceFilter(e.target.value)}
+        aria-label="Mapping source"
+      >
+        <option value="all">Mapping source</option>
+        <option value="Human confirmed">Human confirmed</option>
+        <option value="Manual">Manual</option>
+      </select>
+    </>
+  );
+
   return (
     <WorkspaceLayout
       activeNav="mappings"
       breadcrumb="Learned mappings"
+      breadcrumbGroup="Management"
       onNavigate={onNavigate}
     >
       <div className="hc-dash-header">
@@ -155,7 +187,7 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
           <div className="hc-upload-company__label">Accounting company</div>
           <div className="hc-upload-company__name">ABC Enterprises</div>
         </div>
-        <span className="hc-appr-count">
+        <span className="hc-appr-count hc-hide-mobile">
           Mappings are specific to this company
         </span>
       </section>
@@ -203,35 +235,33 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
             aria-label="Search mappings"
           />
         </div>
-        <select
-          className="hc-docs-select"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Status"
+        <button
+          type="button"
+          className="hc-mobile-filter-btn"
+          onClick={() => setFilterOpen(true)}
         >
-          <option value="all">All statuses</option>
-          <option value="Active">Active</option>
-          <option value="Needs review">Needs review</option>
-          <option value="Disabled">Disabled</option>
-        </select>
-        <select
-          className="hc-docs-select"
-          value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value)}
-          aria-label="Mapping source"
-        >
-          <option value="all">Mapping source</option>
-          <option value="Human confirmed">Human confirmed</option>
-          <option value="Manual">Manual</option>
-        </select>
-        <span className="hc-appr-count">
+          <span>Filters</span>
+          {activeFilters > 0 && (
+            <span className="hc-mobile-filter-badge">{activeFilters}</span>
+          )}
+        </button>
+        <div className="hc-desktop-filters">{filterControls}</div>
+        <span className="hc-appr-count hc-hide-mobile">
           {tab === 'vendor' ? '42 vendor mappings' : '68 stock item mappings'}
         </span>
       </div>
 
-      {/* Table */}
+      <FilterSheet
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter mappings"
+      >
+        {filterControls}
+      </FilterSheet>
+
+      {/* Table + Mobile Record Cards */}
       <div className="hc-ws-card">
-        <div className="hc-table-wrap">
+        <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table hc-docs-table">
             <thead>
               <tr>
@@ -289,6 +319,46 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
             </tbody>
           </table>
         </div>
+
+        <ul className="hc-mobile-records" aria-label="Mappings list">
+          {filtered.length === 0 ? (
+            <li className="hc-docs-empty">
+              {tab === 'stock'
+                ? 'Stock item mappings require a connected accounting masters API.'
+                : 'No mappings match your current filters.'}
+            </li>
+          ) : (
+            filtered.map((m) => (
+              <li key={m.supplier} className="hc-mrec">
+                <div className="hc-mrec__row">
+                  <span className="hc-mrec__id">{m.supplier}</span>
+                  <span className="hc-mrec__file">{m.uses} uses</span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--sub">
+                  <span className="hc-mrec__muted">→ {m.ledger}</span>
+                  <span className="hc-mrec__file">{m.lastUsed}</span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--foot">
+                  <span className="hc-ws-status hc-mrec__status">
+                    <span className={`hc-ws-dot hc-ws-dot--${m.dot}`} />
+                    <span>{m.status} · {m.source}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="hc-ws-action-link"
+                    onClick={() =>
+                      setNotice(
+                        `Editing "${m.supplier}" requires a connected mappings API.`
+                      )
+                    }
+                  >
+                    Edit →
+                  </button>
+                </div>
+              </li>
+            ))
+          )}
+        </ul>
       </div>
 
       {/* Pagination */}

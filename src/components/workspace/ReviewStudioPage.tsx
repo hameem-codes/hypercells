@@ -5,19 +5,21 @@ interface ReviewStudioPageProps {
 }
 
 type StudioTab = 'details' | 'line-items' | 'validation' | 'mappings';
+type MobilePane = 'document' | 'data';
 
 const MINI_NAV = [
   { id: 'dashboard', path: '/workspace/dashboard', label: 'Dashboard' },
   { id: 'upload', path: '/workspace/upload', label: 'Upload' },
   { id: 'documents', path: '/workspace/documents', label: 'Documents' },
-  { id: 'approvals', path: '/workspace/dashboard', label: 'Approvals' },
-  { id: 'deliveries', path: '/workspace/dashboard', label: 'Deliveries' },
+  { id: 'approvals', path: '/workspace/approvals', label: 'Approvals' },
+  { id: 'deliveries', path: '/workspace/deliveries', label: 'Deliveries' },
 ];
 
 export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   onNavigate,
 }) => {
   const [activeTab, setActiveTab] = useState<StudioTab>('details');
+  const [mobilePane, setMobilePane] = useState<MobilePane>('data');
   const [zoom, setZoom] = useState(100);
   const [supplierName, setSupplierName] = useState('ABC Enterprises');
   const [gstin, setGstin] = useState('29ABCDE1234F1Z5');
@@ -29,7 +31,7 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
 
   return (
     <div className="hc-rev">
-      {/* Collapsed Icon-Only Sidebar */}
+      {/* Collapsed Icon-Only Sidebar (Desktop) */}
       <aside className="hc-rev-sidebar" aria-label="Workspace navigation">
         <a
           href="/"
@@ -65,9 +67,14 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
           ))}
         </div>
 
-        <div className="hc-rev-sidebar__avatar" title="Syed Mateen">
+        <button
+          type="button"
+          className="hc-rev-sidebar__avatar"
+          title="Syed Mateen"
+          onClick={() => onNavigate('/workspace/account')}
+        >
           SM
-        </div>
+        </button>
       </aside>
 
       {/* Main Studio Shell */}
@@ -75,13 +82,23 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
         {/* Topbar */}
         <header className="hc-rev-topbar">
           <div className="hc-ws-breadcrumb">
+            <button
+              type="button"
+              className="hc-rev-mobile-back"
+              aria-label="Back to documents"
+              onClick={() => onNavigate('/workspace/documents')}
+            >
+              ←
+            </button>
             <span className="hc-ws-breadcrumb__muted">Documents</span>
             <span className="hc-ws-breadcrumb__sep">/</span>
             <span className="hc-ws-breadcrumb__current">INV-2026-001</span>
           </div>
-          <div className="hc-ws-connection">
+          <div className="hc-ws-connection" title="Tally status unavailable (preview)">
             <span className="hc-ws-dot hc-ws-dot--neutral" />
-            <span>Tally status unavailable (preview)</span>
+            <span className="hc-ws-connection__text">
+              Tally status unavailable (preview)
+            </span>
           </div>
         </header>
 
@@ -125,10 +142,41 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
           </div>
         </div>
 
-        {/* Split Panels */}
+        {/* Mobile/Tablet Segmented Switch */}
+        <div className="hc-rev-pane-switch" role="tablist" aria-label="Review studio view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'document'}
+            className={`hc-rev-pane-btn ${
+              mobilePane === 'document' ? 'hc-rev-pane-btn--active' : ''
+            }`}
+            onClick={() => setMobilePane('document')}
+          >
+            Original document
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'data'}
+            className={`hc-rev-pane-btn ${
+              mobilePane === 'data' ? 'hc-rev-pane-btn--active' : ''
+            }`}
+            onClick={() => setMobilePane('data')}
+          >
+            Extracted data (2)
+          </button>
+        </div>
+
+        {/* Split Panels (Desktop) / Switched Panes (Tablet & Mobile) */}
         <div className="hc-rev-split">
           {/* Left Panel: Original Document Viewer */}
-          <section className="hc-rev-viewer" aria-label="Original document viewer">
+          <section
+            className={`hc-rev-viewer ${
+              mobilePane !== 'document' ? 'hc-rev-pane--hidden-mobile' : ''
+            }`}
+            aria-label="Original document viewer"
+          >
             <div className="hc-rev-panel-head">
               <span className="hc-rev-panel-title">Original document</span>
               <span className="hc-rev-page-nav">‹ 1 / 1 ›</span>
@@ -187,30 +235,32 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
                   <div className="hc-rev-paper__muted">Karnataka, India</div>
                 </div>
 
-                <table className="hc-rev-paper__table">
-                  <thead>
-                    <tr>
-                      <th>Description</th>
-                      <th style={{ textAlign: 'right' }}>Qty</th>
-                      <th style={{ textAlign: 'right' }}>Rate</th>
-                      <th style={{ textAlign: 'right' }}>Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Office supplies</td>
-                      <td style={{ textAlign: 'right' }}>10</td>
-                      <td style={{ textAlign: 'right' }}>500.00</td>
-                      <td style={{ textAlign: 'right' }}>5,000.00</td>
-                    </tr>
-                    <tr>
-                      <td>Computer accessories</td>
-                      <td style={{ textAlign: 'right' }}>5</td>
-                      <td style={{ textAlign: 'right' }}>1,000.00</td>
-                      <td style={{ textAlign: 'right' }}>5,000.00</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div className="hc-table-wrap">
+                  <table className="hc-rev-paper__table">
+                    <thead>
+                      <tr>
+                        <th>Description</th>
+                        <th style={{ textAlign: 'right' }}>Qty</th>
+                        <th style={{ textAlign: 'right' }}>Rate</th>
+                        <th style={{ textAlign: 'right' }}>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Office supplies</td>
+                        <td style={{ textAlign: 'right' }}>10</td>
+                        <td style={{ textAlign: 'right' }}>500.00</td>
+                        <td style={{ textAlign: 'right' }}>5,000.00</td>
+                      </tr>
+                      <tr>
+                        <td>Computer accessories</td>
+                        <td style={{ textAlign: 'right' }}>5</td>
+                        <td style={{ textAlign: 'right' }}>1,000.00</td>
+                        <td style={{ textAlign: 'right' }}>5,000.00</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
 
                 <div className="hc-rev-paper__totals">
                   <div><span>Subtotal</span><span>10,000.00</span></div>
@@ -231,7 +281,12 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
           </section>
 
           {/* Right Panel: Extracted Data Editor */}
-          <section className="hc-rev-editor" aria-label="Extracted data editor">
+          <section
+            className={`hc-rev-editor ${
+              mobilePane !== 'data' ? 'hc-rev-pane--hidden-mobile' : ''
+            }`}
+            aria-label="Extracted data editor"
+          >
             <div className="hc-rev-panel-head">
               <span className="hc-rev-panel-title">Extracted data</span>
               <span className="hc-rev-saved">✓ Draft saved</span>
@@ -390,30 +445,32 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
 
               {activeTab === 'line-items' && (
                 <div className="hc-ws-card">
-                  <table className="hc-ws-table">
-                    <thead>
-                      <tr>
-                        <th>Description</th>
-                        <th style={{ textAlign: 'right' }}>Qty</th>
-                        <th style={{ textAlign: 'right' }}>Rate</th>
-                        <th style={{ textAlign: 'right' }}>Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Office supplies</td>
-                        <td style={{ textAlign: 'right' }}>10</td>
-                        <td style={{ textAlign: 'right' }}>₹500.00</td>
-                        <td style={{ textAlign: 'right' }}>₹5,000.00</td>
-                      </tr>
-                      <tr>
-                        <td>Computer accessories</td>
-                        <td style={{ textAlign: 'right' }}>5</td>
-                        <td style={{ textAlign: 'right' }}>₹1,000.00</td>
-                        <td style={{ textAlign: 'right' }}>₹5,000.00</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div className="hc-table-wrap">
+                    <table className="hc-ws-table">
+                      <thead>
+                        <tr>
+                          <th>Description</th>
+                          <th style={{ textAlign: 'right' }}>Qty</th>
+                          <th style={{ textAlign: 'right' }}>Rate</th>
+                          <th style={{ textAlign: 'right' }}>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Office supplies</td>
+                          <td style={{ textAlign: 'right' }}>10</td>
+                          <td style={{ textAlign: 'right' }}>₹500.00</td>
+                          <td style={{ textAlign: 'right' }}>₹5,000.00</td>
+                        </tr>
+                        <tr>
+                          <td>Computer accessories</td>
+                          <td style={{ textAlign: 'right' }}>5</td>
+                          <td style={{ textAlign: 'right' }}>₹1,000.00</td>
+                          <td style={{ textAlign: 'right' }}>₹5,000.00</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
@@ -443,9 +500,9 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
           </section>
         </div>
 
-        {/* Bottom Action Bar */}
+        {/* Bottom Action Bar (Sticky on Mobile) */}
         <footer className="hc-rev-footer">
-          <div>
+          <div className="hc-rev-footer__info">
             <div className="hc-rev-footer__issues">
               <span className="hc-ws-dot hc-ws-dot--amber" />
               <span>2 unresolved issues</span>

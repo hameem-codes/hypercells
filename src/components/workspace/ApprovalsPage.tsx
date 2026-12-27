@@ -118,6 +118,7 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
   const [tab, setTab] = useState<'Pending' | 'Approved' | 'Returned'>('Pending');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string>('INV-2026-003');
+  const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
   const [notice, setNotice] = useState<string | null>(null);
 
   const visible = useMemo(() => {
@@ -168,7 +169,10 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
           role="tab"
           aria-selected={tab === 'Pending'}
           className={`hc-docs-tab ${tab === 'Pending' ? 'hc-docs-tab--active' : ''}`}
-          onClick={() => setTab('Pending')}
+          onClick={() => {
+            setTab('Pending');
+            setMobileView('list');
+          }}
         >
           <span>Pending</span>
           <span className="hc-docs-tab__count">8</span>
@@ -178,7 +182,10 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
           role="tab"
           aria-selected={tab === 'Approved'}
           className={`hc-docs-tab ${tab === 'Approved' ? 'hc-docs-tab--active' : ''}`}
-          onClick={() => setTab('Approved')}
+          onClick={() => {
+            setTab('Approved');
+            setMobileView('list');
+          }}
         >
           <span>Approved</span>
           <span className="hc-docs-tab__count">96</span>
@@ -188,7 +195,10 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
           role="tab"
           aria-selected={tab === 'Returned'}
           className={`hc-docs-tab ${tab === 'Returned' ? 'hc-docs-tab--active' : ''}`}
-          onClick={() => setTab('Returned')}
+          onClick={() => {
+            setTab('Returned');
+            setMobileView('list');
+          }}
         >
           <span>Returned</span>
           <span className="hc-docs-tab__count">4</span>
@@ -201,8 +211,12 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Two-Column Approval Interface */}
-      <div className="hc-appr-grid">
+      {/* Two-Column Approval Interface (Desktop) / List-to-Detail Flow (Mobile & Tablet) */}
+      <div
+        className={`hc-appr-grid ${
+          mobileView === 'detail' ? 'hc-appr-grid--detail' : 'hc-appr-grid--list'
+        }`}
+      >
         {/* Left List */}
         <section className="hc-ws-card hc-appr-list-panel" aria-label="Pending approval requests">
           <div className="hc-appr-list-head">
@@ -241,6 +255,7 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
                     }`}
                     onClick={() => {
                       setSelectedId(req.id);
+                      setMobileView('detail');
                       setNotice(null);
                     }}
                   >
@@ -251,6 +266,7 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
                     <div className="hc-appr-item__vendor">{req.vendor}</div>
                     <div className="hc-appr-item__meta">
                       {req.destination} · {req.time}
+                      <span className="hc-appr-item__chev" aria-hidden="true">›</span>
                     </div>
                   </button>
                 </li>
@@ -265,6 +281,14 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
 
         {/* Right Detail Panel */}
         <section className="hc-ws-card hc-appr-detail" aria-label="Selected approval details">
+          <button
+            type="button"
+            className="hc-appr-mobile-back"
+            onClick={() => setMobileView('list')}
+          >
+            ← Back to approval requests
+          </button>
+
           <div className="hc-appr-detail__head">
             <div>
               <div className="hc-appr-eyebrow">APPROVAL REQUEST</div>

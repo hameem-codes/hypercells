@@ -2,18 +2,12 @@
    Screen 02 — Reusable Workspace Shell & Dashboard (Scoped)
    ========================================= */
 .hc-ws {
-  display: grid;
-  grid-template-columns: 240px 1fr;
+  display: block;
   width: 100%;
   min-height: 100dvh;
   background-color: #f7f8f6;
   color: #252a27;
   font-family: var(--hc-font);
-  transition: grid-template-columns 180ms ease;
-}
-
-.hc-ws--collapsed {
-  grid-template-columns: 68px 1fr;
 }
 
 /* Sidebar */
@@ -22,12 +16,31 @@
   color: #d5dcd7;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  bottom: 0;
+  width: 240px;
   height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
+  z-index: 40;
+  transition: width 180ms ease;
+}
+
+.hc-ws--collapsed .hc-ws-sidebar {
+  width: 68px;
+}
+
+.hc-ws-main {
+  margin-left: 240px;
+  min-width: 0;
+  min-height: 100dvh;
+  transition: margin-left 180ms ease;
+}
+
+.hc-ws--collapsed .hc-ws-main {
+  margin-left: 68px;
 }
 
 .hc-ws-sidebar__top {
@@ -72,7 +85,7 @@
 }
 
 .hc-ws-selector {
-  margin: 0 14px 18px;
+  margin: auto 14px 12px;
   height: 52px;
   padding: 0 11px;
   border-radius: 6px;
@@ -220,7 +233,7 @@
 }
 
 .hc-ws--collapsed .hc-ws-selector {
-  margin: 0 12px 18px;
+  margin: auto 12px 12px;
   padding: 0;
   justify-content: center;
 }
@@ -285,7 +298,7 @@
 }
 
 .hc-ws-account {
-  margin-top: auto;
+  margin-top: 0;
   border-top: 1px solid #303833;
   padding: 14px 16px;
   display: flex;
@@ -653,8 +666,9 @@
 }
 
 @media (max-width: 900px) {
-  .hc-ws {
-    grid-template-columns: 1fr;
+  .hc-ws-main,
+  .hc-ws--collapsed .hc-ws-main {
+    margin-left: 0;
   }
 
   .hc-ws-sidebar {

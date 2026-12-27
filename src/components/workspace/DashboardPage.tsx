@@ -73,30 +73,46 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Single unified 4-column metrics container */}
+      {/* Single unified 4-column metrics container (2x2 on mobile) */}
       <section className="hc-dash-metrics" aria-label="Workspace metrics">
-        <div className="hc-dash-metric">
+        <button
+          type="button"
+          className="hc-dash-metric hc-dash-metric--btn"
+          onClick={() => onNavigate('/workspace/documents')}
+        >
           <span className="hc-dash-metric__label">Total documents</span>
           <span className="hc-dash-metric__value">128</span>
           <span className="hc-dash-metric__sub">This month</span>
-        </div>
-        <div className="hc-dash-metric">
+        </button>
+        <button
+          type="button"
+          className="hc-dash-metric hc-dash-metric--btn"
+          onClick={() => onNavigate('/workspace/documents')}
+        >
           <span className="hc-dash-metric__label">Needs review</span>
           <span className="hc-dash-metric__value hc-dash-metric__value--amber">
             12
           </span>
           <span className="hc-dash-metric__sub">Action required</span>
-        </div>
-        <div className="hc-dash-metric">
+        </button>
+        <button
+          type="button"
+          className="hc-dash-metric hc-dash-metric--btn"
+          onClick={() => onNavigate('/workspace/approvals')}
+        >
           <span className="hc-dash-metric__label">Awaiting approval</span>
           <span className="hc-dash-metric__value">8</span>
           <span className="hc-dash-metric__sub">Ready for approval</span>
-        </div>
-        <div className="hc-dash-metric">
+        </button>
+        <button
+          type="button"
+          className="hc-dash-metric hc-dash-metric--btn"
+          onClick={() => onNavigate('/workspace/deliveries')}
+        >
           <span className="hc-dash-metric__label">Posted to Tally</span>
           <span className="hc-dash-metric__value">96</span>
           <span className="hc-dash-metric__sub">Verified deliveries</span>
-        </div>
+        </button>
       </section>
 
       {/* Needs attention */}
@@ -110,7 +126,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <span className="hc-ws-dot hc-ws-dot--amber" />
               <span>12 documents have unresolved validation flags</span>
             </span>
-            <button type="button" className="hc-ws-action-link">
+            <button
+              type="button"
+              className="hc-ws-action-link"
+              onClick={() => onNavigate('/workspace/documents')}
+            >
               Review documents →
             </button>
           </li>
@@ -119,7 +139,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <span className="hc-ws-dot hc-ws-dot--neutral" />
               <span>8 documents are awaiting human approval</span>
             </span>
-            <button type="button" className="hc-ws-action-link">
+            <button
+              type="button"
+              className="hc-ws-action-link"
+              onClick={() => onNavigate('/workspace/approvals')}
+            >
               Open approvals →
             </button>
           </li>
@@ -128,24 +152,33 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <span className="hc-ws-dot hc-ws-dot--red" />
               <span>2 deliveries require reconciliation</span>
             </span>
-            <button type="button" className="hc-ws-action-link">
+            <button
+              type="button"
+              className="hc-ws-action-link"
+              onClick={() => onNavigate('/workspace/deliveries')}
+            >
               Resolve deliveries →
             </button>
           </li>
         </ul>
       </section>
 
-      {/* Recent documents */}
+      {/* Recent documents: Desktop Table + Purpose-Built Mobile Record List */}
       <section className="hc-ws-card" aria-labelledby="dash-recent-title">
         <div className="hc-ws-card__header">
           <h2 id="dash-recent-title" className="hc-ws-card__title">
             Recent documents
           </h2>
-          <button type="button" className="hc-ws-action-link">
+          <button
+            type="button"
+            className="hc-ws-action-link"
+            onClick={() => onNavigate('/workspace/documents')}
+          >
             View all →
           </button>
         </div>
-        <div className="hc-table-wrap">
+
+        <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table">
             <thead>
               <tr>
@@ -158,7 +191,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </thead>
             <tbody>
               {RECENT_DOCS.map((doc) => (
-                <tr key={doc.id}>
+                <tr
+                  key={doc.id}
+                  onClick={() => onNavigate('/workspace/documents/review')}
+                  style={{ cursor: 'pointer' }}
+                >
                   <td>{doc.id}</td>
                   <td className="hc-ws-table__vendor">{doc.vendor}</td>
                   <td>{doc.amount}</td>
@@ -174,6 +211,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </tbody>
           </table>
         </div>
+
+        <ul className="hc-mobile-records" aria-label="Recent documents list">
+          {RECENT_DOCS.map((doc) => (
+            <li key={doc.id}>
+              <button
+                type="button"
+                className="hc-mrec"
+                onClick={() => onNavigate('/workspace/documents/review')}
+              >
+                <div className="hc-mrec__row">
+                  <span className="hc-mrec__id">{doc.id}</span>
+                  <span className="hc-mrec__amt">{doc.amount}</span>
+                </div>
+                <div className="hc-mrec__row hc-mrec__row--sub">
+                  <span className="hc-mrec__muted">{doc.vendor}</span>
+                  <span className="hc-ws-status hc-mrec__status">
+                    <span className={`hc-ws-dot hc-ws-dot--${doc.dot}`} />
+                    <span>{doc.status}</span>
+                  </span>
+                </div>
+                <div className="hc-mrec__foot">{doc.updated}</div>
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <div className="hc-dash-meta">

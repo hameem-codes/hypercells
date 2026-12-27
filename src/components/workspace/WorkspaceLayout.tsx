@@ -6,6 +6,7 @@ const STORAGE_KEY = 'hc-ws-sidebar-collapsed';
 interface NavItem {
   id: string;
   label: string;
+  path: string;
   count?: number;
   icon: React.ReactNode;
 }
@@ -26,6 +27,7 @@ const WORKSPACE_NAV: NavItem[] = [
   {
     id: 'dashboard',
     label: 'Dashboard',
+    path: '/workspace/dashboard',
     icon: (
       <svg {...iconProps}>
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -38,6 +40,7 @@ const WORKSPACE_NAV: NavItem[] = [
   {
     id: 'upload',
     label: 'Upload documents',
+    path: '/workspace/upload',
     icon: (
       <svg {...iconProps}>
         <path d="M12 16V4" />
@@ -49,6 +52,7 @@ const WORKSPACE_NAV: NavItem[] = [
   {
     id: 'documents',
     label: 'Documents',
+    path: '/workspace/documents',
     icon: (
       <svg {...iconProps}>
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -61,6 +65,7 @@ const WORKSPACE_NAV: NavItem[] = [
   {
     id: 'approvals',
     label: 'Approvals',
+    path: '/workspace/approvals',
     count: 8,
     icon: (
       <svg {...iconProps}>
@@ -72,6 +77,7 @@ const WORKSPACE_NAV: NavItem[] = [
   {
     id: 'deliveries',
     label: 'Deliveries',
+    path: '/workspace/deliveries',
     icon: (
       <svg {...iconProps}>
         <path d="M22 2 11 13" />
@@ -85,6 +91,7 @@ const MANAGEMENT_NAV: NavItem[] = [
   {
     id: 'mappings',
     label: 'Learned mappings',
+    path: '/workspace/mappings',
     icon: (
       <svg {...iconProps}>
         <circle cx="6" cy="6" r="2.5" />
@@ -98,6 +105,7 @@ const MANAGEMENT_NAV: NavItem[] = [
   {
     id: 'integrations',
     label: 'Integrations',
+    path: '/workspace/integrations',
     icon: (
       <svg {...iconProps}>
         <path d="M12 2 3 7l9 5 9-5-9-5z" />
@@ -109,6 +117,7 @@ const MANAGEMENT_NAV: NavItem[] = [
   {
     id: 'audit-logs',
     label: 'Audit logs',
+    path: '/workspace/audit-logs',
     icon: (
       <svg {...iconProps}>
         <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -120,6 +129,7 @@ const MANAGEMENT_NAV: NavItem[] = [
   {
     id: 'settings',
     label: 'Settings',
+    path: '/workspace/settings',
     icon: (
       <svg {...iconProps}>
         <circle cx="12" cy="12" r="3" />
@@ -129,9 +139,25 @@ const MANAGEMENT_NAV: NavItem[] = [
   },
 ];
 
+const DEV_NAV: NavItem[] = [
+  {
+    id: 'evaluation',
+    label: 'Evaluation lab',
+    path: '/workspace/evaluation',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M9 3h6" />
+        <path d="M10 3v6.5L4.8 19a1.5 1.5 0 0 0 1.3 2.2h11.8a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3" />
+        <path d="M7.5 15h9" />
+      </svg>
+    ),
+  },
+];
+
 interface WorkspaceLayoutProps {
   activeNav: string;
   breadcrumb: string;
+  breadcrumbGroup?: string;
   onNavigate: (path: string) => void;
   children: React.ReactNode;
 }
@@ -139,6 +165,7 @@ interface WorkspaceLayoutProps {
 export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   activeNav,
   breadcrumb,
+  breadcrumbGroup = 'Workspace',
   onNavigate,
   children,
 }) => {
@@ -155,9 +182,26 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     try {
       window.localStorage.setItem(STORAGE_KEY, String(collapsed));
     } catch {
-      // Ignore storage errors (e.g. private browsing restrictions)
+      // Ignore storage errors
     }
   }, [collapsed]);
+
+  // Lock body scroll and listen for Escape when mobile drawer is open
+  useEffect(() => {
+    if (!drawerOpen) {
+      document.body.style.overflow = '';
+      return;
+    }
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [drawerOpen]);
 
   const handleToggleSidebar = () => {
     if (window.innerWidth <= 900) {
@@ -167,8 +211,47 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     }
   };
 
+  const renderGroup = (label: string, items: NavItem[]) => (
+    <nav className="hc-ws-nav-group" aria-label={label}>
+      <div className="hc-ws-nav-label">{label.toUpperCase()}</div>
+      <ul className="hc-ws-nav-list">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              title={collapsed ? item.label : undefined}
+              aria-label={item.label}
+              aria-current={activeNav === item.id ? 'page' : undefined}
+              className={`hc-ws-nav-item ${
+                activeNav === item.id ? 'hc-ws-nav-item--active' : ''
+              }`}
+              onClick={() => {
+                setDrawerOpen(false);
+                onNavigate(item.path);
+              }}
+            >
+              <span className="hc-ws-nav-icon">{item.icon}</span>
+              <span className="hc-ws-nav-text">{item.label}</span>
+              {item.count !== undefined && (
+                <span className="hc-ws-nav-count">{item.count}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+
   return (
     <div className={`hc-ws ${collapsed ? 'hc-ws--collapsed' : ''}`}>
+      {drawerOpen && (
+        <div
+          className="hc-ws-backdrop"
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
+        />
+      )}
+
       <aside
         className={`hc-ws-sidebar ${drawerOpen ? 'hc-ws-sidebar--open' : ''}`}
         aria-label="Workspace navigation"
@@ -181,11 +264,13 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             title="hypercells."
             onClick={(e) => {
               e.preventDefault();
+              setDrawerOpen(false);
               onNavigate('/');
             }}
           >
             <HypercellsLogo variant="light" size={26} />
           </a>
+
           <button
             type="button"
             className="hc-ws-collapse-btn"
@@ -209,6 +294,15 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               <line x1="9" y1="4" x2="9" y2="20" />
             </svg>
           </button>
+
+          <button
+            type="button"
+            className="hc-ws-drawer-close"
+            aria-label="Close navigation menu"
+            onClick={() => setDrawerOpen(false)}
+          >
+            ×
+          </button>
         </div>
 
         <div className="hc-ws-selector" title="ABC Enterprises · Workspace">
@@ -219,84 +313,27 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           </span>
         </div>
 
-        <nav className="hc-ws-nav-group" aria-label="Workspace">
-          <div className="hc-ws-nav-label">WORKSPACE</div>
-          <ul className="hc-ws-nav-list">
-            {WORKSPACE_NAV.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  title={collapsed ? item.label : undefined}
-                  aria-label={item.label}
-                  className={`hc-ws-nav-item ${
-                    activeNav === item.id ? 'hc-ws-nav-item--active' : ''
-                  }`}
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    if (item.id === 'dashboard') onNavigate('/workspace/dashboard');
-                    if (item.id === 'upload') onNavigate('/workspace/upload');
-                    if (item.id === 'documents') onNavigate('/workspace/documents');
-                    if (item.id === 'approvals') onNavigate('/workspace/approvals');
-                    if (item.id === 'deliveries') onNavigate('/workspace/deliveries');
-                    if (item.id === 'mappings') onNavigate('/workspace/mappings');
-                    if (item.id === 'integrations') onNavigate('/workspace/integrations');
-                    if (item.id === 'audit-logs') onNavigate('/workspace/audit-logs');
-                    if (item.id === 'settings') onNavigate('/workspace/settings');
-                  }}
-                >
-                  <span className="hc-ws-nav-icon">{item.icon}</span>
-                  <span className="hc-ws-nav-text">{item.label}</span>
-                  {item.count !== undefined && (
-                    <span className="hc-ws-nav-count">{item.count}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
+        {renderGroup('Workspace', WORKSPACE_NAV)}
         <div className="hc-ws-divider" />
+        {renderGroup('Management', MANAGEMENT_NAV)}
+        <div className="hc-ws-divider" />
+        {renderGroup('Development', DEV_NAV)}
 
-        <nav className="hc-ws-nav-group" aria-label="Management">
-          <div className="hc-ws-nav-label">MANAGEMENT</div>
-          <ul className="hc-ws-nav-list">
-            {MANAGEMENT_NAV.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  title={collapsed ? item.label : undefined}
-                  aria-label={item.label}
-                  className={`hc-ws-nav-item ${
-                    activeNav === item.id ? 'hc-ws-nav-item--active' : ''
-                  }`}
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    if (item.id === 'dashboard') onNavigate('/workspace/dashboard');
-                    if (item.id === 'upload') onNavigate('/workspace/upload');
-                    if (item.id === 'documents') onNavigate('/workspace/documents');
-                    if (item.id === 'approvals') onNavigate('/workspace/approvals');
-                    if (item.id === 'deliveries') onNavigate('/workspace/deliveries');
-                    if (item.id === 'mappings') onNavigate('/workspace/mappings');
-                    if (item.id === 'integrations') onNavigate('/workspace/integrations');
-                    if (item.id === 'audit-logs') onNavigate('/workspace/audit-logs');
-                    if (item.id === 'settings') onNavigate('/workspace/settings');
-                  }}
-                >
-                  <span className="hc-ws-nav-icon">{item.icon}</span>
-                  <span className="hc-ws-nav-text">{item.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="hc-ws-account" title="Syed Mateen · Reviewer">
+        <button
+          type="button"
+          className="hc-ws-account"
+          title="Syed Mateen · Account management"
+          onClick={() => {
+            setDrawerOpen(false);
+            onNavigate('/workspace/account');
+          }}
+        >
           <span className="hc-ws-account__avatar">SM</span>
           <span className="hc-ws-account__meta">
             <span className="hc-ws-account__name">Syed Mateen</span>
             <span className="hc-ws-account__role">Reviewer</span>
           </span>
-        </div>
+        </button>
       </aside>
 
       <div className="hc-ws-main">
@@ -305,7 +342,8 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             <button
               type="button"
               className="hc-ws-menu-btn"
-              aria-label="Toggle workspace navigation"
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
               onClick={handleToggleSidebar}
             >
               <svg
@@ -319,20 +357,26 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <line x1="9" y1="4" x2="9" y2="20" />
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
               </svg>
             </button>
             <div className="hc-ws-breadcrumb">
-              <span className="hc-ws-breadcrumb__muted">Workspace</span>
+              <span className="hc-ws-breadcrumb__muted">{breadcrumbGroup}</span>
               <span className="hc-ws-breadcrumb__sep">/</span>
               <span className="hc-ws-breadcrumb__current">{breadcrumb}</span>
             </div>
           </div>
 
-          <div className="hc-ws-connection">
+          <div
+            className="hc-ws-connection"
+            title="Tally status unavailable (preview)"
+          >
             <span className="hc-ws-dot hc-ws-dot--neutral" />
-            <span>Tally status unavailable (preview)</span>
+            <span className="hc-ws-connection__text">
+              Tally status unavailable (preview)
+            </span>
           </div>
         </header>
 

@@ -62,6 +62,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
     <WorkspaceLayout
       activeNav="settings"
       breadcrumb="Team members"
+      breadcrumbGroup="Account"
       onNavigate={onNavigate}
     >
       <div className="hc-dash-header">
@@ -74,7 +75,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
       </div>
 
       <div className="hc-set-grid">
-        {/* Secondary Navigation */}
+        {/* Secondary Navigation (Horizontal Chip Strip on Mobile/Tablet) */}
         <nav className="hc-set-nav" aria-label="Account sections">
           <div className="hc-set-nav__label">PERSONAL</div>
           <ul className="hc-set-nav__list">
@@ -194,15 +195,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
                   <option value="Approver">Approver</option>
                   <option value="Reviewer">Reviewer</option>
                 </select>
-                <select className="hc-docs-select" aria-label="Status" defaultValue="all">
+                <select className="hc-docs-select hc-desktop-only-ctrl" aria-label="Status" defaultValue="all">
                   <option value="all">All statuses</option>
                   <option value="Active">Active</option>
                 </select>
-                <span className="hc-appr-count">{filtered.length} members</span>
+                <span className="hc-appr-count hc-hide-mobile">{filtered.length} members</span>
               </div>
 
               <div className="hc-ws-card">
-                <div className="hc-table-wrap">
+                <div className="hc-table-wrap hc-desktop-table">
                   <table className="hc-ws-table hc-docs-table">
                     <thead>
                       <tr>
@@ -263,6 +264,51 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
                     </tbody>
                   </table>
                 </div>
+
+                {/* Purpose-built mobile member records */}
+                <ul className="hc-mobile-records" aria-label="Team members list">
+                  {filtered.map((m) => (
+                    <li key={m.email} className="hc-mrec">
+                      <div className="hc-mrec__row">
+                        <span className="hc-ws-status" style={{ gap: 10 }}>
+                          <span
+                            className="hc-audit-avatar"
+                            style={{ width: 32, height: 32, fontSize: 11 }}
+                            aria-hidden="true"
+                          >
+                            {m.initials}
+                          </span>
+                          <span>
+                            <div className="hc-mrec__id">
+                              {m.name}{' '}
+                              {m.you && <span className="hc-appr-count">(You)</span>}
+                            </div>
+                            <div className="hc-mrec__file">{m.email}</div>
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="hc-docs-menu-trigger"
+                          aria-label={`Actions for ${m.name}`}
+                          onClick={() =>
+                            setNotice(
+                              `Role changes for ${m.name} require a connected RBAC API.`
+                            )
+                          }
+                        >
+                          ⋯
+                        </button>
+                      </div>
+                      <div className="hc-mrec__row hc-mrec__row--foot">
+                        <span className="hc-ws-status hc-mrec__status">
+                          <span className="hc-ws-dot hc-ws-dot--green" />
+                          <span>{m.role} · {m.status}</span>
+                        </span>
+                        <span className="hc-mrec__file">{m.lastActive}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               <div>
@@ -288,7 +334,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
                 </div>
                 <button
                   type="button"
-                  className="hc-rev-outline-btn"
+                  className="hc-rev-outline-btn hc-integ-row__btn"
                   onClick={() =>
                     setNotice(
                       'Resend invite requires a connected invitations API.'
