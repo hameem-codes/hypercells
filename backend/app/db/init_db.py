@@ -147,8 +147,40 @@ def _migrate_phase15_columns(engine: Engine) -> None:
             )
 
 
+def _migrate_phase16_columns(engine: Engine) -> None:
+    """Safely and idempotently apply Phase 1.6 additive columns to `approvals`."""
+    inspector = inspect(engine)
+    if "approvals" not in inspector.get_table_names():
+        return
+
+    existing = {col["name"] for col in inspector.get_columns("approvals")}
+    additions = [
+        ("revision_number", "INTEGER"),
+        ("validation_run_id", "VARCHAR(36)"),
+        ("ruleset_version", "VARCHAR(32)"),
+        ("warning_count", "INTEGER DEFAULT 0"),
+        ("warnings_acknowledged", "BOOLEAN DEFAULT 0"),
+        ("acknowledged_warning_codes", "JSON"),
+        ("acknowledged_at", "DATETIME"),
+        ("invalidated_at", "DATETIME"),
+        ("invalidation_reason", "TEXT"),
+        ("superseded_by_revision_id", "VARCHAR(36)"),
+    ]
+    with engine.begin() as conn:
+        for col_name, col_type in additions:
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE approvals ADD COLUMN {col_name} {col_type}"))
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_approvals_validation_run_id "
+                "ON approvals (validation_run_id)"
+            )
+        )
+
+
 def init_db(engine: Engine) -> None:
-    """Idempotently create missing tables and apply safe Phase 1.4/1.5 additive migrations."""
+    """Idempotently create missing tables and apply safe Phase 1.4–1.6 additive migrations."""
     Base.metadata.create_all(bind=engine)
     _migrate_phase14_columns(engine)
     _migrate_phase15_columns(engine)
+    _migrate_phase16_columns(engine)

@@ -18,7 +18,6 @@ from app.models import (
     WorkspaceSettings,
 )
 from app.schemas.workspace import (
-    ApprovalListItem,
     AuditEventListItem,
     CollectionResponse,
     DeliveryListItem,
@@ -114,36 +113,6 @@ def workspace_settings(
         currency=row.currency,
         updated_at=row.updated_at,
     )
-
-
-@router.get("/approvals", response_model=CollectionResponse[ApprovalListItem])
-def list_approvals(
-    company: Company = Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> CollectionResponse[ApprovalListItem]:
-    rows = (
-        db.execute(
-            select(Approval)
-            .where(Approval.company_id == company.id)
-            .order_by(Approval.requested_at.desc())
-        )
-        .scalars()
-        .all()
-    )
-    items = [
-        ApprovalListItem(
-            id=row.id,
-            document_id=row.document_id,
-            document_revision_id=row.document_revision_id,
-            approval_status=row.approval_status.value,
-            authorized_destination=row.authorized_destination.value,
-            requested_at=row.requested_at,
-            decided_at=row.decided_at,
-            decision_reason=row.decision_reason,
-        )
-        for row in rows
-    ]
-    return CollectionResponse(items=items, total=len(items))
 
 
 @router.get("/deliveries", response_model=CollectionResponse[DeliveryListItem])

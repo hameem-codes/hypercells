@@ -327,6 +327,6 @@ def test_meta_reports_upload_and_mock_extraction_true(demo_client: TestClient) -
     assert body["features"]["document_upload"] is True
     assert body["features"]["mock_extraction"] is True
     assert body["features"]["validation"] is True
-    assert body["features"]["approvals"] is False
+    assert body["features"]["approvals"] is True
     assert body["features"]["csv_export"] is False
     assert body["upload_limits"]["max_files_per_batch"] == 10

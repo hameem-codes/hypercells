@@ -3,7 +3,18 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Enum as SAEnum, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Enum as SAEnum,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, UTCDateTime, utc_now
@@ -82,3 +93,15 @@ class Approval(Base):
         nullable=False,
         default=DeliveryDestination.CSV,
     )
+
+    # Phase 1.6 revision/validation binding & supersession metadata
+    revision_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    validation_run_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    ruleset_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    warning_count: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
+    warnings_acknowledged: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
+    acknowledged_warning_codes: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    invalidated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    invalidation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    superseded_by_revision_id: Mapped[str | None] = mapped_column(String(36), nullable=True)

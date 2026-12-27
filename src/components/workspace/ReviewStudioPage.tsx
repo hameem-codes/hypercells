@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { DetailDrawer } from '../shared/InteractiveUI';
+import { ConfirmDialog, DetailDrawer } from '../shared/InteractiveUI';
+import { canRequestApproval } from '../../lib/approvals/helpers';
 import { ApiClientError, apiClient } from '../../lib/api/client';
 import type {
   DocumentDetailResponse,
@@ -170,6 +171,8 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyItems, setHistoryItems] = useState<RevisionHistoryItemResponse[]>([]);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requesting, setRequesting] = useState(false);
 
   const loadDocument = useCallback(async () => {
     if (!documentId) {
@@ -368,6 +371,49 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
 
   const blockingCount = validationSummary?.blocking_error_count ?? 0;
   const warningCount = validationSummary?.warning_count ?? 0;
+  const approvalEligible = doc
+    ? canRequestApproval({
+        lifecycleStatus: doc.lifecycle_status,
+        isDirty,
+        blockingErrorCount: blockingCount,
+        hasValidationRun: Boolean(validationSummary?.run_id),
+      })
+    : false;
+
+  const handleRequestApproval = async () => {
+    if (!doc || !approvalEligible || requesting) return;
+    setRequesting(true);
+    setNotice(null);
+    try {
+      await apiClient.requestApproval(doc.id, {
+        expected_revision_number: doc.current_revision,
+        destination: 'csv',
+        expected_validation_run_id: validationSummary?.run_id ?? null,
+      });
+      setRequestOpen(false);
+      setDoc((prev) =>
+        prev ? { ...prev, lifecycle_status: 'awaiting_approval' } : prev
+      );
+      setNotice({
+        tone: 'info',
+        text: `Approval requested for revision ${doc.current_revision} (CSV export). View it in Approvals.`,
+      });
+      void refreshSummary();
+    } catch (err) {
+      setRequestOpen(false);
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+        setNotice({ tone: 'error', text: err.message });
+      } else {
+        setNotice({ tone: 'error', text: 'Unable to request approval.' });
+      }
+    } finally {
+      setRequesting(false);
+    }
+  };
   const hasFieldError = (field: string) =>
     findings.some((f) => f.blocking && f.related_field === field);
 
@@ -1084,10 +1130,15 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
                 <button
                   type="button"
                   className="hc-ws-primary-btn"
-                  disabled
-                  title="Approval workflow will be enabled in Phase 1.6"
+                  disabled={!approvalEligible || requesting || saving || validating}
+                  title={
+                    approvalEligible
+                      ? 'Request approval for CSV export'
+                      : 'Save changes and pass validation before requesting approval'
+                  }
+                  onClick={() => setRequestOpen(true)}
                 >
-                  Request approval →
+                  {requesting ? 'Requesting…' : 'Request approval →'}
                 </button>
               </div>
             </footer>
@@ -1129,6 +1180,21 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
           ))
         )}
       </DetailDrawer>
+
+      <ConfirmDialog
+        open={requestOpen && Boolean(doc)}
+        title={`Request approval for ${doc?.document_ref ?? ''}?`}
+        description={`Revision ${doc?.current_revision ?? ''} (${formatPaiseINR(
+          doc?.revision?.grand_total_paise
+        )}) will be submitted for CSV export authorization.${
+          warningCount > 0
+            ? ` ${warningCount} non-blocking warning(s) must be acknowledged during approval.`
+            : ''
+        }`}
+        confirmLabel={requesting ? 'Submitting…' : 'Submit request'}
+        onCancel={() => setRequestOpen(false)}
+        onConfirm={() => void handleRequestApproval()}
+      />
     </div>
   );
 };

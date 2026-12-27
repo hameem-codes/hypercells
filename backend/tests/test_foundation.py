@@ -137,7 +137,7 @@ def test_meta_endpoint_accuracy_and_no_secrets(client: TestClient, isolated_sett
         "document_upload": True,
         "mock_extraction": False,
         "validation": True,
-        "approvals": False,
+        "approvals": True,
         "csv_export": False,
         "learned_mappings": False,
         "tally_integration": False,

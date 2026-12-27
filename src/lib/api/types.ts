@@ -315,15 +315,101 @@ export interface UploadBatchResponse {
   summary: UploadSummaryResponse;
 }
 
-export interface ApprovalListItem {
+export interface ApprovalListItemResponse {
   id: string;
   document_id: string;
+  document_ref: string;
+  original_filename: string;
+  document_type: string;
+  supplier_name: string | null;
+  reference_number: string | null;
   document_revision_id: string;
-  approval_status: string;
-  authorized_destination: string;
+  revision_number: number;
+  grand_total_paise: number | null;
+  currency: string;
+  destination: string;
+  approval_status: 'pending' | 'approved' | 'returned' | 'invalidated';
+  is_current_revision: boolean;
+  is_export_authorized: boolean;
+  warning_count: number;
+  warnings_acknowledged: boolean;
+  requested_by_name: string | null;
   requested_at: string;
+  decided_by_name: string | null;
   decided_at: string | null;
   decision_reason: string | null;
+  invalidated_at: string | null;
+  invalidation_reason: string | null;
+}
+
+export interface ApprovalListResponse {
+  items: ApprovalListItemResponse[];
+  total: number;
+  page: number;
+  page_size: number;
+  status_counts: Record<string, number>;
+}
+
+export interface ApprovalWarningItem {
+  code: string;
+  message: string;
+  related_field: string | null;
+}
+
+export interface ApprovalDetailResponse {
+  id: string;
+  company_id: string;
+  document_id: string;
+  document_ref: string;
+  original_filename: string;
+  document_type: string;
+  document_lifecycle_status: string;
+  document_revision_id: string;
+  revision_number: number;
+  is_current_revision: boolean;
+  destination: string;
+  approval_status: 'pending' | 'approved' | 'returned' | 'invalidated';
+  validation_run_id: string | null;
+  ruleset_version: string | null;
+  warning_count: number;
+  warnings: ApprovalWarningItem[];
+  warnings_acknowledged: boolean;
+  acknowledged_warning_codes: string[];
+  acknowledged_at: string | null;
+  requested_by_name: string | null;
+  requested_at: string;
+  decided_by_name: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  invalidated_at: string | null;
+  invalidation_reason: string | null;
+  is_export_authorized: boolean;
+  can_approve: boolean;
+  can_return: boolean;
+  revision: {
+    id: string;
+    revision_number: number;
+    supplier_name: string | null;
+    supplier_gstin: string | null;
+    reference_number: string | null;
+    document_date: string | null;
+    place_of_supply: string | null;
+    currency: string;
+    taxable_amount_paise: number | null;
+    cgst_paise: number | null;
+    sgst_paise: number | null;
+    igst_paise: number | null;
+    other_charges_paise: number | null;
+    grand_total_paise: number | null;
+    extraction_source: string;
+  };
+}
+
+export interface ApprovalListParams {
+  search?: string;
+  approval_status?: string;
+  page?: number;
+  page_size?: number;
 }
 
 export interface DeliveryListItem {

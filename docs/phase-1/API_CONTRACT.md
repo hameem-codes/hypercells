@@ -79,7 +79,7 @@ Reports accurate environment, extraction mode, and actual feature availability. 
     "document_upload": false,
     "mock_extraction": false,
     "validation": false,
-    "approvals": false,
+    "approvals": true,
     "csv_export": false,
     "learned_mappings": false,
     "tally_integration": false,
@@ -123,6 +123,18 @@ All require a valid session cookie (`401` otherwise) and derive company scope st
 
 ---
 
-## 5. Not Implemented Yet (Phases 1.3–1.11)
+## 5. Approval Workflow Endpoints (Phase 1.6)
 
-No endpoints exist yet for document upload, simulated extraction, revision editing, financial validation, approval mutations, CSV export generation, learned mapping creation/editing, settings mutation, or account/team management.
+All approval routes require authentication (`401` otherwise), derive company scope from the server-side session, and protect state-changing `POST` requests with `verify_same_origin`.
+
+- `POST /api/v1/documents/{document_id}/approval-requests` — request CSV approval for the current validated revision (`{ expected_revision_number, destination: "csv", expected_validation_run_id? }`). Idempotent if an active pending request already exists for the same revision and destination. Rejects non-`csv` destinations (`400`), stale revisions (`409`), unvalidated/blocking revisions (`409`), and newly introduced semantic duplicates (`409`).
+- `GET /api/v1/approvals` — paginated company-scoped approval queue with optional `search`, `approval_status` (`pending` | `approved` | `returned` | `invalidated`), `page`, `page_size`. Returns `{ items, total, page, page_size, status_counts }`.
+- `GET /api/v1/approvals/{approval_id}` — full detail view including bound revision snapshot (preserving `null` receipt tax fields), active warnings, acknowledgement metadata, invalidation details, `is_export_authorized`, `can_approve`, and `can_return`.
+- `POST /api/v1/approvals/{approval_id}/approve` — approve a pending request (`{ expected_revision_number, expected_validation_run_id?, acknowledge_warnings, acknowledged_warning_codes? }`). Uses conditional atomic `UPDATE`, enforces warning acknowledgement when `warning_count > 0`, and blocks self-approval outside local demo mode.
+- `POST /api/v1/approvals/{approval_id}/return` — return a pending request for correction (`{ expected_revision_number, reason }`). Requires a non-empty reason (≤500 chars) and transitions document lifecycle back to `needs_review` while preserving the immutable `returned` approval record.
+
+---
+
+## 6. Not Implemented Yet (Phases 1.7–1.11)
+
+No endpoints exist yet for CSV export generation/deliveries, learned mapping creation/editing, Tally/MCP integration, settings mutation, or account/team management.

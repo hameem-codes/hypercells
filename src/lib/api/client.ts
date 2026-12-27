@@ -1,6 +1,8 @@
 import type {
   ApiErrorPayload,
-  ApprovalListItem,
+  ApprovalDetailResponse,
+  ApprovalListParams,
+  ApprovalListResponse,
   AuditEventListItem,
   AuthSessionResponse,
   CollectionResponse,
@@ -198,8 +200,57 @@ export function createApiClient(config: ApiClientConfig = {}) {
         signal,
       });
     },
-    getApprovals: (signal?: AbortSignal) =>
-      request<CollectionResponse<ApprovalListItem>>('/approvals', { signal }),
+    getApprovals: (params: ApprovalListParams = {}, signal?: AbortSignal) => {
+      const qs = new URLSearchParams();
+      if (params.search?.trim()) qs.set('search', params.search.trim());
+      if (params.approval_status && params.approval_status !== 'all') {
+        qs.set('approval_status', params.approval_status);
+      }
+      if (params.page) qs.set('page', String(params.page));
+      if (params.page_size) qs.set('page_size', String(params.page_size));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<ApprovalListResponse>(`/approvals${suffix}`, { signal });
+    },
+    getApprovalDetail: (approvalId: string, signal?: AbortSignal) =>
+      request<ApprovalDetailResponse>(`/approvals/${encodeURIComponent(approvalId)}`, { signal }),
+    requestApproval: (
+      documentId: string,
+      payload: {
+        expected_revision_number: number;
+        destination: string;
+        expected_validation_run_id?: string | null;
+      },
+      signal?: AbortSignal
+    ) =>
+      request<ApprovalDetailResponse>(
+        `/documents/${encodeURIComponent(documentId)}/approval-requests`,
+        { method: 'POST', body: payload, signal }
+      ),
+    approveRequest: (
+      approvalId: string,
+      payload: {
+        expected_revision_number: number;
+        expected_validation_run_id?: string | null;
+        acknowledge_warnings: boolean;
+        acknowledged_warning_codes: string[];
+      },
+      signal?: AbortSignal
+    ) =>
+      request<ApprovalDetailResponse>(`/approvals/${encodeURIComponent(approvalId)}/approve`, {
+        method: 'POST',
+        body: payload,
+        signal,
+      }),
+    returnRequest: (
+      approvalId: string,
+      payload: { expected_revision_number: number; reason: string },
+      signal?: AbortSignal
+    ) =>
+      request<ApprovalDetailResponse>(`/approvals/${encodeURIComponent(approvalId)}/return`, {
+        method: 'POST',
+        body: payload,
+        signal,
+      }),
     getDeliveries: (signal?: AbortSignal) =>
       request<CollectionResponse<DeliveryListItem>>('/deliveries', { signal }),
     getMappings: (signal?: AbortSignal) =>

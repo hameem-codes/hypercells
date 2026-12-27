@@ -68,8 +68,9 @@ All foreign keys use `ON DELETE RESTRICT` so cascading deletions cannot silently
 - Columns: `id` (PK), `document_revision_id` (FK → `document_revisions.id`), `validation_code`, `severity`, `outcome`, `message`, `related_field`, `created_at`.
 - Index: `ix_validation_results_rev_outcome(document_revision_id, outcome)`.
 
-### 3.8 `approvals` (`app/models/approval.py`)
-- Columns: `id` (PK), `company_id`, `document_id`, `document_revision_id`, `requested_by_user_id`, `requested_at`, `approval_status`, `decided_by_user_id`, `decided_at`, `decision_reason`, `authorized_destination`.
+### 3.8 `approvals` (`app/models/approval.py`, extended in Phase 1.6)
+- Columns: `id` (PK), `company_id`, `document_id`, `document_revision_id`, `revision_number` (INTEGER), `requested_by_user_id`, `requested_at`, `approval_status`, `decided_by_user_id`, `decided_at`, `decision_reason`, `authorized_destination`, `validation_run_id`, `ruleset_version`, `warning_count`, `warnings_acknowledged`, `acknowledged_warning_codes` (JSON), `acknowledged_at`, `invalidated_at`, `invalidation_reason`, `superseded_by_revision_id`.
+- Migration: idempotent `_migrate_phase16_columns(engine)` in `app/db/init_db.py` safely adds Phase 1.6 columns without deleting or recreating existing tables.
 - Constraints: `uq_approvals_delivery_binding(id, company_id, document_id, document_revision_id, authorized_destination)`, composite FKs ensuring document, revision, requester, and decider all belong to the exact same `company_id` and that the revision belongs to the referenced `document_id`.
 - Index: `ix_approvals_company_status(company_id, approval_status)`.
 

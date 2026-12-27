@@ -19,6 +19,7 @@ from app.models import (
     User,
     ValidationOutcome,
     ValidationResult,
+    ValidationSeverity,
 )
 from app.services.auth import record_audit_event
 from app.services.validation.calculations import CalculatedTotals, RULESET_VERSION
@@ -46,6 +47,17 @@ class ValidationRunSummary:
     lifecycle_status: str
 
 
+def _indian_financial_year(doc_date: object | None) -> int | None:
+    """Return Indian FY start year (Apr 1 - Mar 31), e.g. 2026-12-10 -> 2026, 2027-02-01 -> 2026."""
+    if doc_date is None:
+        return None
+    year = getattr(doc_date, "year", None)
+    month = getattr(doc_date, "month", None)
+    if not isinstance(year, int) or not isinstance(month, int):
+        return None
+    return year if month >= 4 else year - 1
+
+
 def _find_semantic_duplicate_invoices(
     db: Session,
     *,
@@ -54,12 +66,14 @@ def _find_semantic_duplicate_invoices(
     supplier_name: str | None,
     supplier_gstin: str | None,
     reference_number: str | None,
+    document_date: object | None = None,
 ) -> list[str]:
     norm_ref = normalize_identity(reference_number)
     norm_gstin = normalize_identity(supplier_gstin)
     norm_sup = normalize_identity(supplier_name)
     if not norm_ref or (not norm_gstin and not norm_sup):
         return []
+    target_fy = _indian_financial_year(document_date)
 
     rows = db.execute(
         select(Document, DocumentRevision)
@@ -78,6 +92,9 @@ def _find_semantic_duplicate_invoices(
     matches: list[str] = []
     for doc, rev in rows:
         if normalize_identity(rev.reference_number) != norm_ref:
+            continue
+        other_fy = _indian_financial_year(rev.document_date)
+        if target_fy is not None and other_fy is not None and target_fy != other_fy:
             continue
         other_gstin = normalize_identity(rev.supplier_gstin)
         other_sup = normalize_identity(rev.supplier_name)
@@ -152,6 +169,7 @@ def run_validation_for_revision(
             supplier_name=revision.supplier_name,
             supplier_gstin=revision.supplier_gstin,
             reference_number=revision.reference_number,
+            document_date=revision.document_date,
         )
         findings, totals = validate_invoice_revision(
             supplier_name=revision.supplier_name,
@@ -203,25 +221,45 @@ def run_validation_for_revision(
 
     run_id = str(uuid4())
     now = utc_now()
-    for finding in findings:
+    if not findings:
         db.add(
             ValidationResult(
                 document_revision_id=revision.id,
-                validation_code=finding.code,
-                severity=finding.severity,
-                outcome=finding.outcome,
-                message=finding.message,
-                related_field=finding.related_field,
+                validation_code="VALIDATION_PASSED",
+                severity=ValidationSeverity.INFO,
+                outcome=ValidationOutcome.PASS,
+                message="All deterministic financial checks passed.",
+                related_field=None,
                 run_id=run_id,
                 ruleset_version=RULESET_VERSION,
-                expected_value=finding.expected_value,
-                actual_value=finding.actual_value,
-                difference_value=finding.difference_value,
-                blocking=finding.blocking,
-                line_item_position=finding.line_item_position,
+                expected_value=None,
+                actual_value=None,
+                difference_value=None,
+                blocking=False,
+                line_item_position=None,
                 created_at=now,
             )
         )
+    else:
+        for finding in findings:
+            db.add(
+                ValidationResult(
+                    document_revision_id=revision.id,
+                    validation_code=finding.code,
+                    severity=finding.severity,
+                    outcome=finding.outcome,
+                    message=finding.message,
+                    related_field=finding.related_field,
+                    run_id=run_id,
+                    ruleset_version=RULESET_VERSION,
+                    expected_value=finding.expected_value,
+                    actual_value=finding.actual_value,
+                    difference_value=finding.difference_value,
+                    blocking=finding.blocking,
+                    line_item_position=finding.line_item_position,
+                    created_at=now,
+                )
+            )
 
     # Update lifecycle ONLY if this revision is still current
     if document.current_revision == revision.revision_number:

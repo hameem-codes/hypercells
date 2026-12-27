@@ -225,6 +225,14 @@ def save_human_revision(
         document.current_revision = next_number
         # Any edit invalidates prior validated status until revalidation passes
         document.lifecycle_status = DocumentLifecycleStatus.NEEDS_REVIEW
+        from app.services.approval_service import invalidate_approvals_for_new_revision
+
+        invalidate_approvals_for_new_revision(
+            db=db,
+            document=document,
+            new_revision_id=new_rev.id,
+            actor_user_id=actor.id,
+        )
         record_audit_event(
             db,
             company_id=document.company_id,
