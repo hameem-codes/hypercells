@@ -5,6 +5,7 @@ import './styles/landing.css';
 import './styles/auth.css';
 import './styles/workspace.css';
 import './styles/responsive.css';
+import './styles/mobile-landing.css';
 import { App } from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

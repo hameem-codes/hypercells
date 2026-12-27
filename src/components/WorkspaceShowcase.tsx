@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MobileShowcasePreview } from './MobileShowcasePreview';
 
 type TabId =
   | 'dashboard'
@@ -159,6 +160,10 @@ export const WorkspaceShowcase: React.FC = () => {
             alt={current.alt}
             className="hc-showcase__img"
           />
+        </div>
+
+        <div className="hc-showcase__mobile-preview">
+          <MobileShowcasePreview activeTab={activeTab} />
         </div>
 
         <div className="hc-showcase__caption">

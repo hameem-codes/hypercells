@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navbar } from './Navbar';
 import { DocumentReviewStudio } from './DocumentReviewStudio';
+import { MobileHeroPreview } from './MobileHeroPreview';
 
 export const HeroSection: React.FC = () => {
   return (
@@ -67,7 +68,12 @@ export const HeroSection: React.FC = () => {
         </div>
 
         <div className="hc-hero__preview-wrap">
-          <DocumentReviewStudio />
+          <div className="hc-hero__desktop-preview">
+            <DocumentReviewStudio />
+          </div>
+          <div className="hc-hero__mobile-preview">
+            <MobileHeroPreview />
+          </div>
         </div>
       </div>
     </section>

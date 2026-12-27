@@ -1,0 +1,921 @@
+/* ==========================================================================
+   Hypercells — Dedicated Mobile Landing Page Styles (≤767px)
+   Desktop (>767px) remains 100% unchanged.
+   ========================================================================== */
+
+/* Desktop defaults: hide mobile-only landing compositions */
+.hc-hero__desktop-preview {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.hc-hero__mobile-preview,
+.hc-showcase__mobile-preview,
+.hc-mflow,
+.hc-mobile-menu-backdrop {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* =========================================
+     Header & Accessible Mobile Menu
+     ========================================= */
+  .hc-nav-wrapper {
+    height: 64px;
+    background: rgba(247, 246, 242, 0.94);
+  }
+
+  .hc-nav {
+    width: 100%;
+    padding: 0 20px;
+  }
+
+  .hc-nav__toggle {
+    border: none;
+    background: transparent;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .hc-mobile-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 64px 0 0 0;
+    background: rgba(25, 44, 37, 0.28);
+    z-index: 40;
+  }
+
+  .hc-mobile-menu {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #f7f6f2;
+    border-bottom: 1px solid #d9dfd8;
+    padding: 16px 20px 24px;
+    box-shadow: 0 14px 28px -18px rgba(25, 44, 37, 0.22);
+  }
+
+  .hc-mobile-menu__link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    color: #263b34;
+  }
+
+  .hc-mobile-menu__signin {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 500;
+    color: #263b34;
+    border: 1px solid #d9dfd8;
+    border-radius: 7px;
+    background: #ffffff;
+  }
+
+  .hc-mobile-menu__cta {
+    height: 46px;
+    border-radius: 7px;
+  }
+
+  /* =========================================
+     Section 01 — Mobile Hero (~880–940px)
+     ========================================= */
+  .hc-hero {
+    min-height: auto;
+  }
+
+  .hc-hero__backdrop {
+    background-position: center 40%;
+  }
+
+  .hc-hero__inner {
+    padding: 28px 20px 36px;
+  }
+
+  .hc-hero__headline {
+    font-size: clamp(31px, 8.6vw, 36px);
+    font-weight: 500;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    max-width: 320px;
+  }
+
+  .hc-hero__description {
+    margin-top: 14px;
+    max-width: 340px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #58635f;
+  }
+
+  .hc-hero__ctas {
+    margin-top: 22px;
+    flex-direction: row;
+    gap: 10px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .hc-cta {
+    height: 46px;
+    font-size: 14.5px;
+    border-radius: 7px;
+    flex: 1;
+    width: auto;
+    max-width: none;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .hc-hero__preview-wrap {
+    margin-top: 28px;
+  }
+
+  .hc-hero__desktop-preview {
+    display: none;
+  }
+
+  .hc-hero__mobile-preview {
+    display: block;
+    width: 100%;
+    max-width: 390px;
+  }
+
+  /* Compact Mobile Review Studio Card */
+  .hc-mstudio,
+  .hc-mshow {
+    background: #ffffff;
+    border: 1px solid #d9dfd8;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px -20px rgba(25, 44, 37, 0.22);
+    text-align: left;
+  }
+
+  .hc-mstudio__bar,
+  .hc-mshow__bar {
+    height: 40px;
+    padding: 0 14px;
+    background: #192c25;
+    color: #edf3f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .hc-mstudio__conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 400;
+    color: #c9d6cf;
+  }
+
+  .hc-mstudio__head {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid #e7eae6;
+  }
+
+  .hc-mstudio__title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hc-mstudio__id {
+    font-size: 16px;
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mstudio__meta {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #626b65;
+  }
+
+  .hc-mstudio__switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: 10px 14px 0;
+    padding: 3px;
+    border-radius: 8px;
+    background: #f0f2ee;
+  }
+
+  .hc-mstudio__tab {
+    height: 36px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #58635f;
+    cursor: pointer;
+  }
+
+  .hc-mstudio__tab--active {
+    background: #ffffff;
+    color: #263b34;
+    box-shadow: 0 1px 2px rgba(25, 44, 37, 0.08);
+  }
+
+  .hc-mstudio__body,
+  .hc-mshow__body {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hc-mstudio__warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 7px;
+    background: #fff4dc;
+    border: 1px solid #efd7a1;
+  }
+
+  .hc-mstudio__warn .hc-status-dot {
+    margin-top: 5px;
+  }
+
+  .hc-mstudio__warn-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mstudio__warn-sub {
+    font-size: 11.5px;
+    color: #58635f;
+    margin-top: 1px;
+  }
+
+  .hc-mstudio__kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .hc-mstudio__kv {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #e1e5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .hc-mstudio__label {
+    font-size: 10.5px;
+    color: #69736f;
+  }
+
+  .hc-mstudio__val {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mstudio__totals {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    color: #58635f;
+  }
+
+  .hc-mstudio__trow {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hc-mstudio__trow--grand {
+    background: #e6f0e3;
+    color: #263b34;
+    font-weight: 500;
+    border-radius: 5px;
+    padding: 6px 8px;
+    margin-top: 2px;
+  }
+
+  .hc-mstudio__invoice {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px;
+    border-radius: 7px;
+    border: 1px solid #e1e5e1;
+    background: #fcfcfc;
+    font-size: 12px;
+  }
+
+  .hc-mstudio__inv-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mstudio__inv-vendor {
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mstudio__inv-gstin {
+    align-self: flex-start;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #fff4dc;
+    font-size: 11px;
+    color: #263b34;
+  }
+
+  /* =========================================
+     Section 02 — Compact 2-Col Capabilities & Vertical Journey
+     ========================================= */
+  .hc-capabilities {
+    padding: 40px 0 32px;
+  }
+
+  .hc-capabilities__inner {
+    width: calc(100% - 40px);
+  }
+
+  .hc-capabilities__heading {
+    font-size: 21px;
+    margin-bottom: 24px;
+  }
+
+  .hc-capabilities__row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 12px;
+  }
+
+  .hc-capability {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+    padding: 4px;
+  }
+
+  .hc-capability:last-child {
+    grid-column: 1 / -1;
+    max-width: 190px;
+    margin: 0 auto;
+  }
+
+  .hc-capability__title {
+    font-size: 14.5px;
+    white-space: normal;
+  }
+
+  .hc-capability__desc {
+    font-size: 12.5px;
+    white-space: normal;
+  }
+
+  /* Workflow alternating vertical journey */
+  .hc-workflow {
+    padding-top: 36px;
+  }
+
+  .hc-workflow__heading {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+  }
+
+  .hc-workflow__desc {
+    font-size: 14.5px;
+  }
+
+  .hc-workflow__landscape,
+  .hc-workflow__steps-wrap {
+    display: none;
+  }
+
+  .hc-mflow {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    position: relative;
+    padding: 28px 20px 44px;
+    max-width: 390px;
+    margin: 0 auto;
+  }
+
+  .hc-mflow__path {
+    position: absolute;
+    left: 50%;
+    top: 26px;
+    bottom: 42px;
+    width: 120px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+  }
+
+  .hc-mflow__item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .hc-mflow__item--right {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .hc-mflow__pavilion {
+    width: 76px;
+    height: 62px;
+    border-radius: 8px;
+    border: 1px solid #d4dfd0;
+    background: #fcfcf9;
+    box-shadow: 0 8px 20px -14px rgba(25, 44, 37, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .hc-mflow__roof {
+    position: absolute;
+    top: -4px;
+    left: -5px;
+    right: -5px;
+    height: 6px;
+    border-radius: 3px;
+    background: #e9eee6;
+    border: 1px solid #cfd9cb;
+  }
+
+  .hc-mflow__icon {
+    color: #286345;
+    display: flex;
+  }
+
+  .hc-mflow__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    background: rgba(247, 246, 242, 0.92);
+    border-radius: 6px;
+    padding: 3px 6px;
+    margin: -3px -6px;
+  }
+
+  .hc-mflow__item--right .hc-mflow__text {
+    align-items: flex-end;
+  }
+
+  .hc-mflow__title {
+    margin: 2px 0 0;
+    font-size: 19px;
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mflow__desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: #58635f;
+  }
+
+  /* =========================================
+     Section 03 — Native Mobile Workspace Previews
+     ========================================= */
+  .hc-showcase {
+    padding: 44px 0 48px;
+  }
+
+  .hc-showcase__inner {
+    width: calc(100% - 40px);
+  }
+
+  .hc-showcase__heading {
+    font-size: 29px;
+  }
+
+  .hc-showcase__desc {
+    font-size: 14.5px;
+  }
+
+  .hc-showcase__tabs {
+    margin-top: 22px;
+    width: 100%;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .hc-showcase__tab {
+    font-size: 13px;
+    height: 38px;
+    padding: 0 12px;
+  }
+
+  .hc-showcase__frame {
+    display: none;
+  }
+
+  .hc-showcase__mobile-preview {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .hc-mshow__kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .hc-mshow__kpi {
+    padding: 10px;
+    border-radius: 7px;
+    border: 1px solid #e1e5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .hc-mshow__kpi-val {
+    font-size: 22px;
+    font-weight: 500;
+    color: #263b34;
+  }
+
+  .hc-mshow__kpi-val--amber {
+    color: #a68143;
+  }
+
+  .hc-mshow__list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e1e5e1;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+
+  .hc-mshow__list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #263b34;
+  }
+
+  .hc-mshow__list-row + .hc-mshow__list-row {
+    border-top: 1px solid #eef1ee;
+  }
+
+  .hc-mshow__amt {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hc-mshow__checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+    color: #286345;
+  }
+
+  .hc-mshow__disabled-btn {
+    width: 100%;
+    height: 40px;
+    border-radius: 7px;
+    border: none;
+    background: #a5b8ad;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: not-allowed;
+  }
+
+  .hc-showcase__caption {
+    margin-top: 20px;
+  }
+
+  .hc-showcase__caption-title {
+    font-size: 17px;
+  }
+
+  .hc-showcase__caption-sub {
+    font-size: 13.5px;
+  }
+
+  /* =========================================
+     Section 04 — Human-Controlled Automation
+     ========================================= */
+  .hc-control {
+    padding: 48px 0 52px;
+  }
+
+  .hc-control__inner {
+    width: calc(100% - 40px);
+    gap: 28px;
+  }
+
+  .hc-control__heading {
+    font-size: 30px;
+  }
+
+  .hc-control__desc {
+    font-size: 14.5px;
+  }
+
+  .hc-control__features {
+    margin-top: 24px;
+    gap: 20px;
+  }
+
+  .hc-control__feature {
+    gap: 14px;
+  }
+
+  .hc-control__feature-title {
+    font-size: 16px;
+  }
+
+  .hc-control__feature-desc {
+    font-size: 13.5px;
+  }
+
+  .hc-approval-card {
+    padding: 18px;
+  }
+
+  /* =========================================
+     Section 05 — Vertical Mobile Integrations Diagram
+     ========================================= */
+  .hc-integrations__hero-band {
+    padding-top: 44px;
+  }
+
+  .hc-integrations__heading {
+    font-size: 30px;
+  }
+
+  .hc-integrations__desc {
+    font-size: 14.5px;
+  }
+
+  .hc-diagram {
+    margin-top: 28px;
+    width: calc(100% - 40px);
+    gap: 14px;
+  }
+
+  .hc-diagram__cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .hc-int-card {
+    height: auto;
+    padding: 12px;
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .hc-int-card__icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hc-int-card__text {
+    text-align: center;
+  }
+
+  .hc-int-card__title {
+    font-size: 14px;
+  }
+
+  .hc-int-card__sub {
+    font-size: 11.5px;
+  }
+
+  .hc-hub {
+    order: 0;
+    width: 140px;
+    height: 116px;
+    margin: 4px auto;
+    border-radius: 16px;
+    gap: 6px;
+  }
+
+  .hc-hub__wordmark {
+    font-size: 19px;
+  }
+
+  .hc-hub__sub {
+    font-size: 11.5px;
+  }
+
+  .hc-integrations__bridge-space {
+    height: 92px;
+  }
+
+  .hc-integrations__bottom {
+    padding: 28px 0 40px;
+  }
+
+  .hc-integrations__grid {
+    width: calc(100% - 40px);
+    gap: 18px;
+  }
+
+  .hc-int-col__title {
+    font-size: 15.5px;
+  }
+
+  .hc-int-col__desc {
+    font-size: 13.5px;
+  }
+
+  /* =========================================
+     Section 06 — Reliability & Accountability
+     ========================================= */
+  .hc-trust {
+    padding: 48px 0 56px;
+  }
+
+  .hc-trust__inner {
+    width: calc(100% - 40px);
+  }
+
+  .hc-trust__header {
+    margin-bottom: 24px;
+  }
+
+  .hc-trust__heading {
+    font-size: 29px;
+  }
+
+  .hc-trust__desc {
+    font-size: 14.5px;
+  }
+
+  .hc-trust__grid {
+    gap: 28px;
+  }
+
+  .hc-trust__features {
+    gap: 20px;
+  }
+
+  .hc-trust__feature {
+    gap: 14px;
+  }
+
+  .hc-trust__feature-title {
+    font-size: 16.5px;
+  }
+
+  .hc-trust__feature-desc {
+    font-size: 13.5px;
+  }
+
+  /* =========================================
+     Section 07 — Immersive Mobile Final CTA
+     ========================================= */
+  .hc-final-cta {
+    min-height: 540px;
+    padding: 68px 20px 150px;
+  }
+
+  .hc-final-cta__heading {
+    font-size: 32px;
+  }
+
+  .hc-final-cta__desc {
+    font-size: 14.5px;
+    max-width: 320px;
+  }
+
+  .hc-final-cta__action {
+    margin-top: 26px;
+  }
+
+  .hc-final-cta__btn {
+    width: 198px;
+    height: 48px;
+    font-size: 15.5px;
+    border-radius: 8px;
+  }
+
+  /* =========================================
+     Section 08 — Sleek Mobile Footer
+     ========================================= */
+  .hc-footer {
+    margin-top: -32px;
+  }
+
+  .hc-footer__curve {
+    height: 32px;
+  }
+
+  .hc-footer__body {
+    padding: 36px 0 88px;
+  }
+
+  .hc-footer__inner {
+    width: calc(100% - 40px);
+  }
+
+  .hc-footer__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 20px;
+  }
+
+  .hc-footer__logo-link .hc-logo__wordmark {
+    font-size: 25px;
+  }
+
+  .hc-footer__tagline {
+    margin-top: 14px;
+    font-size: 16px;
+  }
+
+  .hc-footer__desc {
+    font-size: 14px;
+  }
+
+  .hc-footer__col-title {
+    font-size: 14px;
+  }
+
+  .hc-footer__link {
+    font-size: 14px;
+  }
+
+  .hc-footer__divider {
+    margin-top: 28px;
+  }
+
+  .hc-footer__bottom {
+    margin-top: 18px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .hc-footer__copyright,
+  .hc-footer__top-link {
+    font-size: 12px;
+  }
+
+  .hc-footer__mountains {
+    height: 82px;
+  }
+}
+
+/* Very small phones (320px–359px) */
+@media (max-width: 359px) {
+  .hc-hero__ctas {
+    flex-direction: column;
+  }
+
+  .hc-footer__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hc-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
