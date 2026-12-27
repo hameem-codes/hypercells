@@ -305,6 +305,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           </button>
         </div>
 
+        {renderGroup('Workspace', WORKSPACE_NAV)}
+        <div className="hc-ws-divider" />
+        {renderGroup('Management', MANAGEMENT_NAV)}
+        <div className="hc-ws-divider" />
+        {renderGroup('Development', DEV_NAV)}
+
         <div className="hc-ws-selector" title="ABC Enterprises · Workspace">
           <span className="hc-ws-selector__avatar">A</span>
           <span className="hc-ws-selector__meta">
@@ -312,12 +318,6 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             <span className="hc-ws-selector__role">Workspace</span>
           </span>
         </div>
-
-        {renderGroup('Workspace', WORKSPACE_NAV)}
-        <div className="hc-ws-divider" />
-        {renderGroup('Management', MANAGEMENT_NAV)}
-        <div className="hc-ws-divider" />
-        {renderGroup('Development', DEV_NAV)}
 
         <button
           type="button"
