@@ -817,3 +817,59 @@ body {
     position: static;
   }
 }
+
+/* Visual QA micro-polish: clean scrollbar-free horizontal tab & chip strips */
+.hc-docs-tabs,
+.hc-set-nav,
+.hc-rev-tabs,
+.hc-showcase__tabs {
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hc-docs-tabs::-webkit-scrollbar,
+.hc-set-nav::-webkit-scrollbar,
+.hc-rev-tabs::-webkit-scrollbar,
+.hc-showcase__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.hc-docs-tab--active::after,
+.hc-rev-tab--active::after {
+  bottom: 0;
+}
+
+@media (max-width: 767px) {
+  /* Pin Upload action bar cleanly to viewport bottom */
+  .hc-upload-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    z-index: 40;
+  }
+
+  .hc-upload-note {
+    padding-bottom: 112px;
+  }
+}
+
+/* Tablet table fit: keep 8-column Documents table crisp at 768px without clipping Updated */
+@media (max-width: 900px) and (min-width: 768px) {
+  .hc-docs-table th,
+  .hc-docs-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .hc-docs-toolbar {
+    gap: 8px;
+  }
+
+  .hc-docs-select {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
