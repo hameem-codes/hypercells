@@ -412,15 +412,92 @@ export interface ApprovalListParams {
   page_size?: number;
 }
 
-export interface DeliveryListItem {
+export interface ExportArtifactResponse {
   id: string;
+  export_batch_id: string;
+  artifact_type: string;
+  filename: string;
+  content_type: string;
+  sha256: string;
+  size_bytes: number;
+  record_count: number;
+  download_url: string;
+  created_at: string;
+}
+
+export interface DeliveryDocumentSummary {
+  delivery_id: string;
   document_id: string;
-  document_revision_id: string;
+  document_ref: string;
+  document_type: string;
+  supplier_name: string | null;
+  revision_id: string;
+  revision_number: number;
   approval_id: string;
   destination: string;
+  exported_amount_paise: number | null;
+  currency: string | null;
   delivery_status: string;
+  reused: boolean;
+}
+
+export interface ExportBatchResponse {
+  export_batch_id: string;
+  destination: string;
+  status: string;
+  document_count: number;
+  reused_count: number;
+  deliveries: DeliveryDocumentSummary[];
+  artifacts: ExportArtifactResponse[];
   created_at: string;
   completed_at: string | null;
+}
+
+export interface DeliveryListItem {
+  id: string;
+  export_batch_id: string | null;
+  document_id: string;
+  document_ref: string;
+  original_filename: string;
+  document_type: string;
+  supplier_name: string | null;
+  reference_number: string | null;
+  document_revision_id: string;
+  revision_number: number;
+  is_current_revision: boolean;
+  approval_id: string;
+  destination: string;
+  delivery_status: 'pending' | 'processing' | 'exported' | 'failed';
+  exported_amount_paise: number | null;
+  currency: string | null;
+  export_sha256: string | null;
+  export_size_bytes: number | null;
+  attempt_count: number;
+  created_at: string;
+  completed_at: string | null;
+  error_details: string | null;
+  artifacts: ExportArtifactResponse[];
+}
+
+export interface DeliveryListResponse {
+  items: DeliveryListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  status_counts: Record<string, number>;
+}
+
+export interface DeliveryDetailResponse extends DeliveryListItem {
+  requested_by_name: string | null;
+  can_retry: boolean;
+  revision_snapshot: Record<string, unknown>;
+}
+
+export interface DeliveryListParams {
+  search?: string;
+  delivery_status?: string;
+  page?: number;
+  page_size?: number;
 }
 
 export interface MappingListItem {

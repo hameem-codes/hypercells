@@ -6,10 +6,13 @@ import type {
   AuditEventListItem,
   AuthSessionResponse,
   CollectionResponse,
-  DeliveryListItem,
+  DeliveryDetailResponse,
+  DeliveryListParams,
+  DeliveryListResponse,
   DocumentDetailResponse,
   DocumentListParams,
   DocumentListResponse,
+  ExportBatchResponse,
   HealthResponse,
   LoginRequest,
   LogoutResponse,
@@ -251,8 +254,41 @@ export function createApiClient(config: ApiClientConfig = {}) {
         body: payload,
         signal,
       }),
-    getDeliveries: (signal?: AbortSignal) =>
-      request<CollectionResponse<DeliveryListItem>>('/deliveries', { signal }),
+    createExport: (
+      payload: {
+        destination: string;
+        documents: Array<{ document_id: string; expected_revision_number: number }>;
+      },
+      signal?: AbortSignal
+    ) =>
+      request<ExportBatchResponse>('/deliveries/exports', {
+        method: 'POST',
+        body: payload,
+        timeoutMs: 60_000,
+        signal,
+      }),
+    getDeliveries: (params: DeliveryListParams = {}, signal?: AbortSignal) => {
+      const qs = new URLSearchParams();
+      if (params.search?.trim()) qs.set('search', params.search.trim());
+      if (params.delivery_status && params.delivery_status !== 'all') {
+        qs.set('delivery_status', params.delivery_status);
+      }
+      if (params.page) qs.set('page', String(params.page));
+      if (params.page_size) qs.set('page_size', String(params.page_size));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<DeliveryListResponse>(`/deliveries${suffix}`, { signal });
+    },
+    getDeliveryDetail: (deliveryId: string, signal?: AbortSignal) =>
+      request<DeliveryDetailResponse>(`/deliveries/${encodeURIComponent(deliveryId)}`, { signal }),
+    retryDelivery: (deliveryId: string, signal?: AbortSignal) =>
+      request<ExportBatchResponse>(`/deliveries/${encodeURIComponent(deliveryId)}/retry`, {
+        method: 'POST',
+        signal,
+      }),
+    getArtifactDownloadUrl: (exportBatchId: string, artifactId: string) =>
+      `${baseUrl}/exports/${encodeURIComponent(exportBatchId)}/artifacts/${encodeURIComponent(
+        artifactId
+      )}/download`,
     getMappings: (signal?: AbortSignal) =>
       request<CollectionResponse<MappingListItem>>('/mappings', { signal }),
     getAuditEvents: (signal?: AbortSignal) =>

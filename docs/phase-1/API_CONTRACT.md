@@ -80,7 +80,7 @@ Reports accurate environment, extraction mode, and actual feature availability. 
     "mock_extraction": false,
     "validation": false,
     "approvals": true,
-    "csv_export": false,
+    "csv_export": true,
     "learned_mappings": false,
     "tally_integration": false,
     "mcp_integration": false
@@ -135,6 +135,18 @@ All approval routes require authentication (`401` otherwise), derive company sco
 
 ---
 
-## 6. Not Implemented Yet (Phases 1.7–1.11)
+## 6. Accounting Export & Delivery Endpoints (Phase 1.7)
 
-No endpoints exist yet for CSV export generation/deliveries, learned mapping creation/editing, Tally/MCP integration, settings mutation, or account/team management.
+All endpoints require authentication (`401` otherwise), derive company scope from the server-side session, and protect state-changing `POST` routes with `verify_same_origin`.
+
+- `POST /api/v1/deliveries/exports` — all-or-nothing authorized CSV export generation (`{ destination: "csv", documents: [{ document_id, expected_revision_number }] }`). Reuses existing deliveries idempotently when already exported for the exact revision and destination.
+- `GET /api/v1/deliveries` — paginated company-scoped delivery records with `search`, `delivery_status`, `page`, `page_size`, `status_counts`, and artifact download metadata.
+- `GET /api/v1/deliveries/{delivery_id}` — delivery detail including historical revision snapshot, checksums, artifacts, and `can_retry`.
+- `POST /api/v1/deliveries/{delivery_id}/retry` — controlled retry for `failed` deliveries only (rechecks `assert_export_authorized()`).
+- `GET /api/v1/exports/{export_id}/artifacts/{artifact_id}/download` — authenticated file download with `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, and safe `Content-Disposition: attachment`. Logs `export.download_requested` without creating a delivery.
+
+---
+
+## 7. Not Implemented Yet (Phases 1.8–1.11)
+
+No endpoints exist yet for learned mapping creation/editing, Tally/MCP integration, settings mutation, or account/team management.

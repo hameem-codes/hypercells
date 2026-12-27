@@ -115,36 +115,6 @@ def workspace_settings(
     )
 
 
-@router.get("/deliveries", response_model=CollectionResponse[DeliveryListItem])
-def list_deliveries(
-    company: Company = Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> CollectionResponse[DeliveryListItem]:
-    rows = (
-        db.execute(
-            select(Delivery)
-            .where(Delivery.company_id == company.id)
-            .order_by(Delivery.created_at.desc())
-        )
-        .scalars()
-        .all()
-    )
-    items = [
-        DeliveryListItem(
-            id=row.id,
-            document_id=row.document_id,
-            document_revision_id=row.document_revision_id,
-            approval_id=row.approval_id,
-            destination=row.destination.value,
-            delivery_status=row.delivery_status.value,
-            created_at=row.created_at,
-            completed_at=row.completed_at,
-        )
-        for row in rows
-    ]
-    return CollectionResponse(items=items, total=len(items))
-
-
 @router.get("/mappings", response_model=CollectionResponse[MappingListItem])
 def list_mappings(
     company: Company = Depends(get_current_company),

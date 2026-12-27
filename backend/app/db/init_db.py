@@ -178,9 +178,39 @@ def _migrate_phase16_columns(engine: Engine) -> None:
         )
 
 
+def _migrate_phase17_columns(engine: Engine) -> None:
+    """Safely and idempotently apply Phase 1.7 additive columns to `deliveries`."""
+    inspector = inspect(engine)
+    if "deliveries" not in inspector.get_table_names():
+        return
+
+    existing = {col["name"] for col in inspector.get_columns("deliveries")}
+    additions = [
+        ("export_batch_id", "VARCHAR(36)"),
+        ("revision_number", "INTEGER"),
+        ("exported_amount_paise", "BIGINT"),
+        ("currency", "VARCHAR(8)"),
+        ("requested_by_user_id", "VARCHAR(36)"),
+        ("export_sha256", "VARCHAR(64)"),
+        ("export_size_bytes", "BIGINT"),
+        ("attempt_count", "INTEGER DEFAULT 1"),
+    ]
+    with engine.begin() as conn:
+        for col_name, col_type in additions:
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE deliveries ADD COLUMN {col_name} {col_type}"))
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_deliveries_export_batch_id "
+                "ON deliveries (export_batch_id)"
+            )
+        )
+
+
 def init_db(engine: Engine) -> None:
-    """Idempotently create missing tables and apply safe Phase 1.4–1.6 additive migrations."""
+    """Idempotently create missing tables and apply safe Phase 1.4–1.7 additive migrations."""
     Base.metadata.create_all(bind=engine)
     _migrate_phase14_columns(engine)
     _migrate_phase15_columns(engine)
     _migrate_phase16_columns(engine)
+    _migrate_phase17_columns(engine)

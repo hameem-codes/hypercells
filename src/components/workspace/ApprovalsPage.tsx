@@ -401,11 +401,54 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
                     <div className="hc-appr-label">Export authorization</div>
                     <div className="hc-appr-auth-val">
                       {detail.is_export_authorized
-                        ? 'Authorized (CSV generation in Phase 1.7)'
+                        ? 'Authorized for CSV export'
                         : 'Not authorized'}
                     </div>
                   </div>
                 </div>
+                {detail.is_export_authorized && (
+                  <div style={{ marginTop: 12 }}>
+                    <button
+                      type="button"
+                      className="hc-ws-primary-btn"
+                      disabled={actionBusy}
+                      onClick={async () => {
+                        setActionBusy(true);
+                        setError(null);
+                        setNotice(null);
+                        try {
+                          const res = await apiClient.createExport({
+                            destination: 'csv',
+                            documents: [
+                              {
+                                document_id: detail.document_id,
+                                expected_revision_number: detail.revision_number,
+                              },
+                            ],
+                          });
+                          setNotice({
+                            tone: 'info',
+                            text:
+                              res.reused_count > 0
+                                ? `Existing CSV export reused (Batch ${res.export_batch_id.slice(0, 8)}).`
+                                : `CSV export generated (${res.artifacts.length} artifacts).`,
+                          });
+                          await Promise.all([loadList(), refreshSummary()]);
+                        } catch (err) {
+                          if (err instanceof ApiClientError && err.status === 401) {
+                            handleUnauthorized();
+                            return;
+                          }
+                          setError(err instanceof Error ? err.message : 'Unable to generate export.');
+                        } finally {
+                          setActionBusy(false);
+                        }
+                      }}
+                    >
+                      {actionBusy ? 'Exporting…' : 'Export CSV →'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {detail.decision_reason && (

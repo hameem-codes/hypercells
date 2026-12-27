@@ -53,8 +53,8 @@ Set-Location backend
 
 All tests use isolated temporary SQLite databases and storage directories and never touch `backend/data/hypercells.db`.
 
-## Scope Notice (Phase 1.6)
+## Scope Notice (Phase 1.7)
 
-Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization (`DEMO_MODE=true` and `APP_ENV` in `{"development", "testing"}`), `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth (`/auth/login`, `/auth/me`, `/auth/logout`), same-origin CSRF check, `/workspace/summary`, `/workspace/settings`, document upload & deterministic mock extraction (`/documents/upload`, `/documents/{id}`, `/documents/{id}/file`), immutable human revisions (`/documents/{id}/revisions`), deterministic financial validation with Indian FY duplicate detection (`/documents/{id}/validate`), revision-bound human approval workflow (`/documents/{id}/approval-requests`, `/approvals`, `/approvals/{id}`, `/approvals/{id}/approve`, `/approvals/{id}/return`), and the reusable `assert_export_authorized()` guard for Phase 1.7.
+Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization (`DEMO_MODE=true` and `APP_ENV` in `{"development", "testing"}`), `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth (`/auth/login`, `/auth/me`, `/auth/logout`), same-origin CSRF check, `/workspace/summary`, `/workspace/settings`, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation with Indian FY duplicate detection, revision-bound human approval workflow, and idempotent CSV export generation, delivery records, ZIP packaging, and authenticated artifact downloads (`/deliveries/exports`, `/deliveries`, `/deliveries/{id}`, `/deliveries/{id}/retry`, `/exports/{export_id}/artifacts/{artifact_id}/download`).
 
-CSV export generation/deliveries, learned mapping mutations, Tally, and MCP are **not** implemented yet.
+Learned mapping mutations, Tally posting, MCP, and real OCR/AI are **not** implemented yet. Excel (`hypercells_export.xlsx`) is deferred.

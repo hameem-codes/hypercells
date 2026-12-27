@@ -74,10 +74,15 @@ All foreign keys use `ON DELETE RESTRICT` so cascading deletions cannot silently
 - Constraints: `uq_approvals_delivery_binding(id, company_id, document_id, document_revision_id, authorized_destination)`, composite FKs ensuring document, revision, requester, and decider all belong to the exact same `company_id` and that the revision belongs to the referenced `document_id`.
 - Index: `ix_approvals_company_status(company_id, approval_status)`.
 
-### 3.9 `deliveries` (`app/models/delivery.py`)
-- Columns: `id` (PK), `company_id`, `document_id`, `document_revision_id`, `approval_id`, `destination`, `delivery_status`, `idempotency_key`, `export_storage_key` (unique, nullable), `created_at`, `completed_at`, `error_details`.
+### 3.9 `deliveries` (`app/models/delivery.py`, extended in Phase 1.7)
+- Columns: `id` (PK), `company_id`, `document_id`, `document_revision_id`, `approval_id`, `destination`, `delivery_status`, `idempotency_key`, `export_storage_key` (unique, nullable), `export_batch_id` (indexed, nullable), `revision_number` (nullable), `exported_amount_paise` (nullable), `currency` (nullable), `requested_by_user_id` (nullable), `export_sha256` (nullable), `export_size_bytes` (nullable), `attempt_count` (default 1), `created_at`, `completed_at`, `error_details`.
+- Migration: idempotent `_migrate_phase17_columns(engine)` in `app/db/init_db.py`.
 - Constraints: `uq_deliveries_idempotency_key`, `uq_deliveries_revision_destination(document_revision_id, destination)`, `uq_deliveries_approval_destination(approval_id, destination)`, composite FK `(approval_id, company_id, document_id, document_revision_id, destination)` → `approvals(id, company_id, document_id, document_revision_id, authorized_destination)`.
-- Index: `ix_deliveries_company_status(company_id, delivery_status)`.
+- Index: `ix_deliveries_company_status(company_id, delivery_status)`, `ix_deliveries_export_batch_id`.
+
+### 3.9b `export_batches` & `export_artifacts` (`app/models/delivery.py`, added in Phase 1.7)
+- `export_batches`: `id` (PK), `company_id`, `requested_by_user_id`, `destination`, `status`, `document_count`, `reused_count`, `created_at`, `completed_at`, `error_details`.
+- `export_artifacts`: `id` (PK), `export_batch_id` (FK → `export_batches.id`), `company_id`, `artifact_type`, `filename`, `content_type`, `storage_key` (unique), `sha256`, `size_bytes`, `record_count`, `created_at`.
 
 ### 3.10 `learned_mappings` (`app/models/mapping.py`)
 - Columns: `id` (PK), `company_id`, `mapping_type`, `normalized_source_identity`, `extracted_source_name`, `target_name`, `confirmation_source`, `confirmed_by_user_id`, `is_active`, `usage_count`, `created_at`, `updated_at`.

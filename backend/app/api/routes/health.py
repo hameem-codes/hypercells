@@ -89,7 +89,7 @@ def meta(request: Request) -> MetaResponse:
             mock_extraction=provider_ready,
             validation=True,
             approvals=True,
-            csv_export=False,
+            csv_export=True,
             learned_mappings=False,
             tally_integration=False,
             mcp_integration=False,

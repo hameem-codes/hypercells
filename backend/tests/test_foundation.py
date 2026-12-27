@@ -138,7 +138,7 @@ def test_meta_endpoint_accuracy_and_no_secrets(client: TestClient, isolated_sett
         "mock_extraction": False,
         "validation": True,
         "approvals": True,
-        "csv_export": False,
+        "csv_export": True,
         "learned_mappings": False,
         "tally_integration": False,
         "mcp_integration": False,

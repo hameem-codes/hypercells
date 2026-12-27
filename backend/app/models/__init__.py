@@ -1,6 +1,6 @@
 from app.models.approval import Approval
 from app.models.audit import AuditEvent
-from app.models.delivery import Delivery
+from app.models.delivery import Delivery, ExportArtifact, ExportBatch
 from app.models.document import Document, DocumentRevision, LineItem, ValidationResult
 from app.models.enums import (
     ApprovalStatus,
@@ -29,6 +29,8 @@ __all__ = [
     "DocumentLifecycleStatus",
     "DocumentRevision",
     "DocumentType",
+    "ExportArtifact",
+    "ExportBatch",
     "LearnedMapping",
     "LineItem",
     "MappingType",
