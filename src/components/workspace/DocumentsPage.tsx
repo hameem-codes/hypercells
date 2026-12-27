@@ -231,19 +231,22 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Compact Status Distribution Strip (tabs serve as legend) */}
-      <SegmentedBar
-        showLegend={false}
-        height={6}
-        ariaLabel="Document lifecycle distribution across 128 documents"
-        items={[
-          { key: 'completed', label: 'Completed', value: 102, color: '#38634E' },
-          { key: 'review', label: 'Needs review', value: 12, color: '#C7A15B' },
-          { key: 'approval', label: 'Awaiting approval', value: 8, color: '#A5C7A4' },
-          { key: 'processing', label: 'Processing', value: 4, color: '#668BA5' },
-          { key: 'exceptions', label: 'Exceptions', value: 2, color: '#B45D5D' },
-        ]}
-      />
+      {/* Compact Status Distribution Strip with counts & percentages */}
+      <div className="hc-ws-card" style={{ padding: '10px 14px' }}>
+        <SegmentedBar
+          showLegend
+          showPercentages
+          height={7}
+          ariaLabel="Document lifecycle distribution across 128 documents"
+          items={[
+            { key: 'completed', label: 'Completed', value: 102, color: '#38634E' },
+            { key: 'review', label: 'Needs review', value: 12, color: '#C7A15B' },
+            { key: 'approval', label: 'Awaiting approval', value: 8, color: '#A5C7A4' },
+            { key: 'processing', label: 'Processing', value: 4, color: '#668BA5' },
+            { key: 'exceptions', label: 'Exceptions', value: 2, color: '#B45D5D' },
+          ]}
+        />
+      </div>
 
       {/* Lifecycle Tabs */}
       <div className="hc-docs-tabs" role="tablist" aria-label="Document lifecycle">

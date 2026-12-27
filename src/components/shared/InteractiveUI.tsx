@@ -167,6 +167,7 @@ interface SegmentedBarProps {
   height?: number;
   ariaLabel: string;
   showLegend?: boolean;
+  showPercentages?: boolean;
 }
 
 export const SegmentedBar: React.FC<SegmentedBarProps> = ({
@@ -174,6 +175,7 @@ export const SegmentedBar: React.FC<SegmentedBarProps> = ({
   height = 8,
   ariaLabel,
   showLegend = true,
+  showPercentages = false,
 }) => {
   const total = items.reduce((s, item) => s + Math.max(0, item.value), 0);
 
@@ -204,16 +206,22 @@ export const SegmentedBar: React.FC<SegmentedBarProps> = ({
       </div>
       {showLegend && total > 0 && (
         <div className="hc-segbar__legend">
-          {items.map((item) => (
-            <span key={item.key} className="hc-segbar__legend-item">
-              <span
-                className="hc-segbar__swatch"
-                style={{ backgroundColor: item.color }}
-              />
-              <span>{item.label}</span>
-              <strong>{item.value}</strong>
-            </span>
-          ))}
+          {items.map((item) => {
+            const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+            return (
+              <span key={item.key} className="hc-segbar__legend-item">
+                <span
+                  className="hc-segbar__swatch"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span>{item.label}</span>
+                <strong>
+                  {item.value}
+                  {showPercentages ? ` (${pct}%)` : ''}
+                </strong>
+              </span>
+            );
+          })}
         </div>
       )}
     </div>
