@@ -1,5 +1,11 @@
 import React from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import {
+  DocumentProcessingChart,
+  DocumentStatusChart,
+  KpiSparkline,
+} from './DashboardCharts';
+import { DASHBOARD_PREVIEW_DATA } from './dashboardData';
 
 interface DashboardPageProps {
   onNavigate: (path: string) => void;
@@ -73,47 +79,135 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Single unified 4-column metrics container (2x2 on mobile) */}
-      <section className="hc-dash-metrics" aria-label="Workspace metrics">
+      {/* Four enhanced KPI cards with subtle icons and data-backed sparklines */}
+      <section className="hc-dash-kpi-grid" aria-label="Workspace metrics">
         <button
           type="button"
-          className="hc-dash-metric hc-dash-metric--btn"
+          className="hc-dash-kpi"
           onClick={() => onNavigate('/workspace/documents')}
         >
-          <span className="hc-dash-metric__label">Total documents</span>
-          <span className="hc-dash-metric__value">128</span>
-          <span className="hc-dash-metric__sub">This month</span>
+          <div className="hc-dash-kpi__left">
+            <span className="hc-dash-kpi__icon hc-dash-kpi__icon--sage" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M7 3.5H14.5L18.5 7.5V19.5C18.5 20.05 18.05 20.5 17.5 20.5H7C6.45 20.5 6 20.05 6 19.5V4.5C6 3.95 6.45 3.5 7 3.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <path d="M14 3.5V8H18.5M9.5 12H15M9.5 15.5H15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </span>
+            <div className="hc-dash-kpi__meta">
+              <span className="hc-dash-kpi__label">Total documents</span>
+              <span className="hc-dash-kpi__value">{DASHBOARD_PREVIEW_DATA.kpis.totalDocuments.value}</span>
+              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.totalDocuments.subtitle}</span>
+            </div>
+          </div>
+          <KpiSparkline
+            values={DASHBOARD_PREVIEW_DATA.kpis.totalDocuments.sparkline}
+            tone="green"
+            label="Total documents"
+          />
         </button>
+
         <button
           type="button"
-          className="hc-dash-metric hc-dash-metric--btn"
+          className="hc-dash-kpi"
           onClick={() => onNavigate('/workspace/documents')}
         >
-          <span className="hc-dash-metric__label">Needs review</span>
-          <span className="hc-dash-metric__value hc-dash-metric__value--amber">
-            12
-          </span>
-          <span className="hc-dash-metric__sub">Action required</span>
+          <div className="hc-dash-kpi__left">
+            <span className="hc-dash-kpi__icon hc-dash-kpi__icon--amber" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 4L20.5 19H3.5L12 4Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <path d="M12 10V13.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                <circle cx="12" cy="16.5" r="0.9" fill="currentColor" />
+              </svg>
+            </span>
+            <div className="hc-dash-kpi__meta">
+              <span className="hc-dash-kpi__label">Needs review</span>
+              <span className="hc-dash-kpi__value hc-dash-kpi__value--amber">
+                {DASHBOARD_PREVIEW_DATA.kpis.needsReview.value}
+              </span>
+              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.needsReview.subtitle}</span>
+            </div>
+          </div>
+          <KpiSparkline
+            values={DASHBOARD_PREVIEW_DATA.kpis.needsReview.sparkline}
+            tone="amber"
+            label="Needs review"
+          />
         </button>
+
         <button
           type="button"
-          className="hc-dash-metric hc-dash-metric--btn"
+          className="hc-dash-kpi"
           onClick={() => onNavigate('/workspace/approvals')}
         >
-          <span className="hc-dash-metric__label">Awaiting approval</span>
-          <span className="hc-dash-metric__value">8</span>
-          <span className="hc-dash-metric__sub">Ready for approval</span>
+          <div className="hc-dash-kpi__left">
+            <span className="hc-dash-kpi__icon hc-dash-kpi__icon--sage" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 3.5L19 6.5V11.5C19 16 15.9 19.6 12 21C8.1 19.6 5 16 5 11.5V6.5L12 3.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <path d="M9.2 12L11.2 14L15 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div className="hc-dash-kpi__meta">
+              <span className="hc-dash-kpi__label">Awaiting approval</span>
+              <span className="hc-dash-kpi__value">{DASHBOARD_PREVIEW_DATA.kpis.awaitingApproval.value}</span>
+              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.awaitingApproval.subtitle}</span>
+            </div>
+          </div>
+          <KpiSparkline
+            values={DASHBOARD_PREVIEW_DATA.kpis.awaitingApproval.sparkline}
+            tone="green"
+            label="Awaiting approval"
+          />
         </button>
+
         <button
           type="button"
-          className="hc-dash-metric hc-dash-metric--btn"
+          className="hc-dash-kpi"
           onClick={() => onNavigate('/workspace/deliveries')}
         >
-          <span className="hc-dash-metric__label">Posted to Tally</span>
-          <span className="hc-dash-metric__value">96</span>
-          <span className="hc-dash-metric__sub">Verified deliveries</span>
+          <div className="hc-dash-kpi__left">
+            <span className="hc-dash-kpi__icon hc-dash-kpi__icon--sage" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M12 4L20 8L12 12L4 8L12 4Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                <path d="M4 12.2L12 16.2L20 12.2M4 16.2L12 20.2L20 16.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div className="hc-dash-kpi__meta">
+              <span className="hc-dash-kpi__label">Posted to Tally</span>
+              <span className="hc-dash-kpi__value">{DASHBOARD_PREVIEW_DATA.kpis.postedToTally.value}</span>
+              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.postedToTally.subtitle}</span>
+            </div>
+          </div>
+          <KpiSparkline
+            values={DASHBOARD_PREVIEW_DATA.kpis.postedToTally.sparkline}
+            tone="green"
+            label="Posted to Tally"
+          />
         </button>
       </section>
+
+      {/* Data visualization row: Document processing (60%) & Document status (40%) */}
+      <div className="hc-dash-charts-row">
+        <DocumentProcessingChart
+          cohorts={DASHBOARD_PREVIEW_DATA.dailyCohorts}
+          periodLabel={DASHBOARD_PREVIEW_DATA.periodLabel}
+        />
+        <DocumentStatusChart segments={DASHBOARD_PREVIEW_DATA.statusBreakdown} />
+      </div>
 
       {/* Needs attention */}
       <section className="hc-ws-card hc-ws-card__pad" aria-labelledby="dash-attention-title">
