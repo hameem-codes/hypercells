@@ -74,12 +74,79 @@ interface DraftState {
   line_items: DraftLine[];
 }
 
+const revIconProps = {
+  width: 18,
+  height: 18,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.7,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true as const,
+};
+
 const MINI_NAV = [
-  { id: 'dashboard', path: '/workspace/dashboard', label: 'Dashboard' },
-  { id: 'upload', path: '/workspace/upload', label: 'Upload' },
-  { id: 'documents', path: '/workspace/documents', label: 'Documents' },
-  { id: 'approvals', path: '/workspace/approvals', label: 'Approvals' },
-  { id: 'deliveries', path: '/workspace/deliveries', label: 'Deliveries' },
+  {
+    id: 'dashboard',
+    path: '/workspace/dashboard',
+    label: 'Dashboard',
+    icon: (
+      <svg {...revIconProps}>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    id: 'upload',
+    path: '/workspace/upload',
+    label: 'Upload',
+    icon: (
+      <svg {...revIconProps}>
+        <path d="M12 16V4" />
+        <path d="m7 9 5-5 5 5" />
+        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </svg>
+    ),
+  },
+  {
+    id: 'documents',
+    path: '/workspace/documents',
+    label: 'Documents',
+    icon: (
+      <svg {...revIconProps}>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6" />
+        <path d="M8 13h8" />
+        <path d="M8 17h5" />
+      </svg>
+    ),
+  },
+  {
+    id: 'approvals',
+    path: '/workspace/approvals',
+    label: 'Approvals',
+    icon: (
+      <svg {...revIconProps}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8.5 12.2 2.4 2.4 4.8-5" />
+      </svg>
+    ),
+  },
+  {
+    id: 'deliveries',
+    path: '/workspace/deliveries',
+    label: 'Deliveries',
+    icon: (
+      <svg {...revIconProps}>
+        <path d="M22 2 11 13" />
+        <path d="m22 2-7 20-4-9-9-4 20-7z" />
+      </svg>
+    ),
+  },
 ];
 
 function detailToDraft(doc: DocumentDetailResponse): DraftState {
@@ -494,7 +561,7 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
               aria-label={item.label}
               onClick={() => safeNavigate(item.path)}
             >
-              <span className="hc-rev-sidebar__glyph" aria-hidden="true" />
+              {item.icon}
             </button>
           ))}
         </div>
