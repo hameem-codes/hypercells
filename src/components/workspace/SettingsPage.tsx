@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { ApiClientError, apiClient } from '../../lib/api/client';
+import type { WorkspaceSettingsResponse } from '../../lib/api/types';
+import { useAuth } from '../../lib/auth/AuthContext';
 
 interface SettingsPageProps {
   onNavigate: (path: string) => void;
@@ -16,35 +19,43 @@ const SETTINGS_NAV = [
 ];
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
+  const { company, handleUnauthorized } = useAuth();
   const [section, setSection] = useState('General');
-  const [workspaceName, setWorkspaceName] = useState('ABC Enterprises');
-  const [timezone, setTimezone] = useState('Asia/Kolkata (UTC+05:30)');
-  const [dateFormat, setDateFormat] = useState('DD MMM YYYY');
-  const [notice, setNotice] = useState<string | null>(null);
+  const [settings, setSettings] = useState<WorkspaceSettingsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const isDirty =
-    workspaceName !== 'ABC Enterprises' ||
-    timezone !== 'Asia/Kolkata (UTC+05:30)' ||
-    dateFormat !== 'DD MMM YYYY';
-
-  const handleDiscard = () => {
-    setWorkspaceName('ABC Enterprises');
-    setTimezone('Asia/Kolkata (UTC+05:30)');
-    setDateFormat('DD MMM YYYY');
-    setNotice(null);
-  };
-
-  const handleSave = () => {
-    if (!isDirty) return;
-    setNotice(
-      'Settings save API is not connected in this standalone frontend build.'
-    );
-  };
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    apiClient
+      .getWorkspaceSettings()
+      .then((res) => {
+        if (!active) return;
+        setSettings(res);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiClientError && err.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Unable to load workspace settings.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [handleUnauthorized]);
 
   return (
     <WorkspaceLayout
       activeNav="settings"
       breadcrumb="Settings"
+      breadcrumbGroup="Management"
       onNavigate={onNavigate}
     >
       <div className="hc-dash-header">
@@ -54,7 +65,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       </div>
 
       <div className="hc-set-grid">
-        {/* Secondary Settings Navigation */}
         <nav className="hc-set-nav" aria-label="Settings sections">
           <div className="hc-set-nav__label">WORKSPACE SETTINGS</div>
           <ul className="hc-set-nav__list">
@@ -65,10 +75,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                   className={`hc-set-nav__item ${
                     section === item ? 'hc-set-nav__item--active' : ''
                   }`}
-                  onClick={() => {
-                    setSection(item);
-                    setNotice(null);
-                  }}
+                  onClick={() => setSection(item)}
                 >
                   {item}
                 </button>
@@ -102,7 +109,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           </ul>
         </nav>
 
-        {/* Settings Form Panel */}
         <div className="hc-set-main">
           {section === 'General' ? (
             <>
@@ -110,155 +116,75 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 <h2 className="hc-set-heading">General</h2>
               </div>
 
-              {notice && (
+              {loading && (
                 <div className="hc-upload-info-banner" role="status">
-                  {notice}
+                  Loading workspace settings…
                 </div>
               )}
 
-              {/* Workspace Information */}
+              {error && (
+                <div className="hc-upload-error-banner" role="alert">
+                  Unable to load workspace settings: {error}
+                </div>
+              )}
+
               <section className="hc-ws-card hc-set-card">
                 <div className="hc-set-card__head">
                   <h3 className="hc-ws-card__title">Workspace information</h3>
                 </div>
 
                 <div className="hc-set-row">
-                  <div>
-                    <div className="hc-set-row__label">Workspace name</div>
-                  </div>
-                  <input
-                    className="hc-rev-input hc-set-input"
-                    value={workspaceName}
-                    onChange={(e) => {
-                      setWorkspaceName(e.target.value);
-                      setNotice(null);
-                    }}
-                    aria-label="Workspace name"
-                  />
-                </div>
-
-                <div className="hc-set-row">
-                  <div>
-                    <div className="hc-set-row__label">Accounting company</div>
-                  </div>
+                  <div className="hc-set-row__label">Accounting company</div>
                   <div className="hc-set-locked">
-                    <span>ABC Enterprises</span>
-                    <span aria-hidden="true">🔒</span>
+                    <span>{settings?.company_name ?? company?.name ?? '—'}</span>
                   </div>
                 </div>
 
                 <div className="hc-set-row">
-                  <div className="hc-set-row__label">Workspace ID</div>
-                  <div className="hc-set-id">WS-2026-001</div>
+                  <div className="hc-set-row__label">Company ID</div>
+                  <div className="hc-set-id">{settings?.company_id ?? company?.id ?? '—'}</div>
                 </div>
               </section>
 
-              {/* Regional Preferences */}
               <section className="hc-ws-card hc-set-card">
                 <div className="hc-set-card__head">
                   <h3 className="hc-ws-card__title">Regional preferences</h3>
                   <p className="hc-set-card__sub">
-                    Control how dates, times and financial values are displayed.
+                    Initialized workspace defaults (read-only in Phase 1.2).
                   </p>
                 </div>
 
                 <div className="hc-set-row">
-                  <div>
-                    <div className="hc-set-row__label">Currency</div>
-                    <div className="hc-set-row__sub">
-                      Default accounting currency.
-                    </div>
-                  </div>
+                  <div className="hc-set-row__label">Currency</div>
                   <div className="hc-set-locked">
-                    <span>INR — Indian Rupee (₹)</span>
-                    <span aria-hidden="true">🔒</span>
+                    <span>{settings?.currency ?? '—'}</span>
                   </div>
                 </div>
 
                 <div className="hc-set-row">
-                  <div>
-                    <div className="hc-set-row__label">Timezone</div>
-                    <div className="hc-set-row__sub">
-                      Used for displayed activity timestamps.
-                    </div>
+                  <div className="hc-set-row__label">Timezone</div>
+                  <div className="hc-set-locked">
+                    <span>{settings?.timezone ?? '—'}</span>
                   </div>
-                  <select
-                    className="hc-docs-select hc-set-input"
-                    value={timezone}
-                    onChange={(e) => {
-                      setTimezone(e.target.value);
-                      setNotice(null);
-                    }}
-                    aria-label="Timezone"
-                  >
-                    <option value="Asia/Kolkata (UTC+05:30)">
-                      Asia/Kolkata (UTC+05:30)
-                    </option>
-                    <option value="UTC (UTC+00:00)">UTC (UTC+00:00)</option>
-                  </select>
                 </div>
 
                 <div className="hc-set-row">
-                  <div>
-                    <div className="hc-set-row__label">Date format</div>
-                    <div className="hc-set-row__sub">
-                      Display format for document dates.
-                    </div>
+                  <div className="hc-set-row__label">Date format</div>
+                  <div className="hc-set-locked">
+                    <span>{settings?.date_format ?? '—'}</span>
                   </div>
-                  <select
-                    className="hc-docs-select hc-set-input"
-                    value={dateFormat}
-                    onChange={(e) => {
-                      setDateFormat(e.target.value);
-                      setNotice(null);
-                    }}
-                    aria-label="Date format"
-                  >
-                    <option value="DD MMM YYYY">DD MMM YYYY</option>
-                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                  </select>
                 </div>
               </section>
 
-              {/* Bottom Action Bar */}
-              <div className="hc-set-footer">
-                <span className="hc-ws-status hc-appr-count">
-                  <span
-                    className={`hc-ws-dot ${
-                      isDirty ? 'hc-ws-dot--amber' : 'hc-ws-dot--neutral'
-                    }`}
-                  />
-                  <span>
-                    {isDirty ? 'Unsaved changes' : 'All changes saved'}
-                  </span>
-                </span>
-                <div className="hc-rev-footer__actions">
-                  <button
-                    type="button"
-                    className="hc-rev-outline-btn"
-                    disabled={!isDirty}
-                    onClick={handleDiscard}
-                  >
-                    Discard
-                  </button>
-                  <button
-                    type="button"
-                    className="hc-ws-primary-btn"
-                    disabled={!isDirty}
-                    onClick={handleSave}
-                  >
-                    Save changes
-                  </button>
-                </div>
+              <div className="hc-upload-info-banner" role="status">
+                Editing and saving workspace settings is deferred to Phase 1.10.
               </div>
             </>
           ) : (
             <div className="hc-ws-card hc-ws-card__pad">
               <h2 className="hc-set-heading">{section}</h2>
               <p className="hc-dash-desc" style={{ marginTop: 8 }}>
-                Configuration options for {section.toLowerCase()} require a
-                connected workspace settings backend.
+                Configuration options for {section.toLowerCase()} are deferred to Phase 1.10.
               </p>
             </div>
           )}

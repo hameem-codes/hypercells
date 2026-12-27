@@ -90,6 +90,39 @@ Reports accurate environment, extraction mode, and actual feature availability. 
 
 ---
 
-## 3. Not Implemented in Phase 1.1
+## 3. Authentication Endpoints (Phase 1.2)
 
-No endpoints exist yet for authentication, document upload/listing, extraction, review/validation, approvals, CSV export, learned mappings, dashboard summaries, audit logs, settings, or account management.
+### `POST /api/v1/auth/login`
+Validates credentials, creates a persistent `user_sessions` record (storing only the SHA-256 token digest), sets the `HttpOnly` `hc_session` cookie, and records an `auth.login.succeeded` audit event. Protected by `verify_same_origin` (`403` on disallowed `Origin`/`Referer`).
+
+**Request:** `{ "email": "demo@hypercells.app", "password": "demo1234" }`
+**Response (`200 OK`):** `{ "user": { "id", "name", "email", "role" }, "company": { "id", "name" } }`
+**Errors:** `401` generic `"Invalid email or password."`, `403` cross-origin rejected, `429` too many failed attempts.
+
+### `GET /api/v1/auth/me`
+Returns the authenticated `{ user, company }` from the active session cookie, or `401`.
+
+### `POST /api/v1/auth/logout`
+Idempotently revokes the active session, records `auth.logout` if newly revoked, clears the cookie, and returns `{ "status": "logged_out" }`. Protected by `verify_same_origin`.
+
+---
+
+## 4. Protected Read-Only Workspace Endpoints (Phase 1.2)
+
+All require a valid session cookie (`401` otherwise) and derive company scope strictly from server-side session context:
+
+- `GET /api/v1/workspace/summary` — real DB counts (`total_documents`, `uploaded_documents`, `processing_documents`, `needs_review_documents`, `validated_documents`, `pending_approvals`, `approved_documents`, `exported_documents`, `failed_documents`, `deliveries`, `learned_mappings`).
+- `GET /api/v1/workspace/settings` — initialized `{ company_id, company_name, timezone, date_format, currency, updated_at }`.
+- `GET /api/v1/documents` — `{ items: DocumentListItem[], total: number }`
+- `GET /api/v1/approvals` — `{ items: ApprovalListItem[], total: number }`
+- `GET /api/v1/deliveries` — `{ items: DeliveryListItem[], total: number }`
+- `GET /api/v1/mappings` — `{ items: MappingListItem[], total: number }`
+- `GET /api/v1/audit-events` — `{ items: AuditEventListItem[], total: number }`
+
+`/api/v1/meta` reports `features.authentication: true`; all other workflow feature flags remain `false`.
+
+---
+
+## 5. Not Implemented Yet (Phases 1.3–1.11)
+
+No endpoints exist yet for document upload, simulated extraction, revision editing, financial validation, approval mutations, CSV export generation, learned mapping creation/editing, settings mutation, or account/team management.

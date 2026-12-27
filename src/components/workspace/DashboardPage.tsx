@@ -1,60 +1,57 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
-import {
-  DocumentProcessingChart,
-  DocumentStatusChart,
-  KpiSparkline,
-} from './DashboardCharts';
-import { DASHBOARD_PREVIEW_DATA } from './dashboardData';
+import { DocumentProcessingChart, DocumentStatusChart } from './DashboardCharts';
+import { ApiClientError, apiClient } from '../../lib/api/client';
+import type { DocumentListItem } from '../../lib/api/types';
+import { useAuth } from '../../lib/auth/AuthContext';
+import { createEmptyWorkspaceSummary, toStatusBreakdown } from '../../lib/auth/helpers';
 
 interface DashboardPageProps {
   onNavigate: (path: string) => void;
 }
 
-const RECENT_DOCS = [
-  {
-    id: 'INV-2026-001',
-    vendor: 'ABC Enterprises',
-    amount: '₹11,800',
-    status: 'Needs review',
-    dot: 'amber',
-    updated: '2 min ago',
-  },
-  {
-    id: 'INV-2026-002',
-    vendor: 'Sharma Traders',
-    amount: '₹24,500',
-    status: 'Posted (Tally)',
-    dot: 'green',
-    updated: '15 min ago',
-  },
-  {
-    id: 'INV-2026-003',
-    vendor: 'Metro Supplies',
-    amount: '₹8,200',
-    status: 'Awaiting approval',
-    dot: 'neutral',
-    updated: '24 min ago',
-  },
-  {
-    id: 'REC-2026-004',
-    vendor: 'Office Mart',
-    amount: '₹1,450',
-    status: 'Exported (CSV)',
-    dot: 'blue',
-    updated: '42 min ago',
-  },
-  {
-    id: 'INV-2026-005',
-    vendor: 'Global Distributors',
-    amount: '₹36,000',
-    status: 'Reconciliation',
-    dot: 'red',
-    updated: '1 hr ago',
-  },
-];
-
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
+  const { summary, summaryError, refreshSummary, handleUnauthorized } = useAuth();
+  const [recentDocs, setRecentDocs] = useState<DocumentListItem[]>([]);
+  const [docsLoading, setDocsLoading] = useState(true);
+  const [docsError, setDocsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void refreshSummary();
+    let active = true;
+    setDocsLoading(true);
+    setDocsError(null);
+    apiClient
+      .getDocuments()
+      .then((res) => {
+        if (!active) return;
+        setRecentDocs(res.items.slice(0, 5));
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiClientError && err.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+        setDocsError(
+          err instanceof Error ? err.message : 'Unable to load recent documents.'
+        );
+      })
+      .finally(() => {
+        if (active) setDocsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshSummary, handleUnauthorized]);
+
+  const data = summary ?? createEmptyWorkspaceSummary();
+  const statusSegments = toStatusBreakdown(data);
+  const hasAttention =
+    data.needs_review_documents > 0 ||
+    data.pending_approvals > 0 ||
+    data.failed_documents > 0;
+
   return (
     <WorkspaceLayout
       activeNav="dashboard"
@@ -76,7 +73,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Four enhanced KPI cards with subtle icons and data-backed sparklines */}
+      {summaryError && (
+        <div className="hc-upload-error-banner" role="alert">
+          Unable to load workspace metrics: {summaryError}
+        </div>
+      )}
+
+      {/* Four KPI cards backed by actual database counts */}
       <section className="hc-dash-kpi-grid" aria-label="Workspace metrics">
         <button
           type="button"
@@ -97,15 +100,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </span>
             <div className="hc-dash-kpi__meta">
               <span className="hc-dash-kpi__label">Total documents</span>
-              <span className="hc-dash-kpi__value">{DASHBOARD_PREVIEW_DATA.kpis.totalDocuments.value}</span>
-              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.totalDocuments.subtitle}</span>
+              <span className="hc-dash-kpi__value">{data.total_documents}</span>
+              <span className="hc-dash-kpi__sub">
+                {data.total_documents === 0 ? 'No documents yet' : 'Current workspace'}
+              </span>
             </div>
           </div>
-          <KpiSparkline
-            values={DASHBOARD_PREVIEW_DATA.kpis.totalDocuments.sparkline}
-            tone="green"
-            label="Total documents"
-          />
         </button>
 
         <button
@@ -129,16 +129,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             <div className="hc-dash-kpi__meta">
               <span className="hc-dash-kpi__label">Needs review</span>
               <span className="hc-dash-kpi__value hc-dash-kpi__value--amber">
-                {DASHBOARD_PREVIEW_DATA.kpis.needsReview.value}
+                {data.needs_review_documents}
               </span>
-              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.needsReview.subtitle}</span>
+              <span className="hc-dash-kpi__sub">
+                {data.needs_review_documents === 0 ? 'None flagged' : 'Action required'}
+              </span>
             </div>
           </div>
-          <KpiSparkline
-            values={DASHBOARD_PREVIEW_DATA.kpis.needsReview.sparkline}
-            tone="amber"
-            label="Needs review"
-          />
         </button>
 
         <button
@@ -160,15 +157,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </span>
             <div className="hc-dash-kpi__meta">
               <span className="hc-dash-kpi__label">Awaiting approval</span>
-              <span className="hc-dash-kpi__value">{DASHBOARD_PREVIEW_DATA.kpis.awaitingApproval.value}</span>
-              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.awaitingApproval.subtitle}</span>
+              <span className="hc-dash-kpi__value">{data.pending_approvals}</span>
+              <span className="hc-dash-kpi__sub">
+                {data.pending_approvals === 0 ? 'Queue is empty' : 'Ready for approval'}
+              </span>
             </div>
           </div>
-          <KpiSparkline
-            values={DASHBOARD_PREVIEW_DATA.kpis.awaitingApproval.sparkline}
-            tone="green"
-            label="Awaiting approval"
-          />
         </button>
 
         <button
@@ -184,26 +178,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </svg>
             </span>
             <div className="hc-dash-kpi__meta">
-              <span className="hc-dash-kpi__label">Posted to Tally</span>
-              <span className="hc-dash-kpi__value">{DASHBOARD_PREVIEW_DATA.kpis.postedToTally.value}</span>
-              <span className="hc-dash-kpi__sub">{DASHBOARD_PREVIEW_DATA.kpis.postedToTally.subtitle}</span>
+              <span className="hc-dash-kpi__label">Exported deliveries</span>
+              <span className="hc-dash-kpi__value">{data.deliveries}</span>
+              <span className="hc-dash-kpi__sub">
+                {data.deliveries === 0 ? 'No exports yet' : 'Recorded deliveries'}
+              </span>
             </div>
           </div>
-          <KpiSparkline
-            values={DASHBOARD_PREVIEW_DATA.kpis.postedToTally.sparkline}
-            tone="green"
-            label="Posted to Tally"
-          />
         </button>
       </section>
 
-      {/* Data visualization row: Document processing (60%) & Document status (40%) */}
+      {/* Data visualization row */}
       <div className="hc-dash-charts-row">
         <DocumentProcessingChart
-          cohorts={DASHBOARD_PREVIEW_DATA.dailyCohorts}
-          periodLabel={DASHBOARD_PREVIEW_DATA.periodLabel}
+          cohorts={[]}
+          periodLabel="last 14 days"
+          error={summaryError}
         />
-        <DocumentStatusChart segments={DASHBOARD_PREVIEW_DATA.statusBreakdown} />
+        <DocumentStatusChart segments={statusSegments} error={summaryError} />
       </div>
 
       {/* Needs attention */}
@@ -211,50 +203,62 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         <h2 id="dash-attention-title" className="hc-ws-card__title">
           Needs attention
         </h2>
-        <ul className="hc-attention-list">
-          <li className="hc-attention-row">
-            <span className="hc-attention-row__left">
-              <span className="hc-ws-dot hc-ws-dot--amber" />
-              <span>12 documents have unresolved validation flags</span>
-            </span>
-            <button
-              type="button"
-              className="hc-ws-action-link"
-              onClick={() => onNavigate('/workspace/documents')}
-            >
-              Review documents →
-            </button>
-          </li>
-          <li className="hc-attention-row">
-            <span className="hc-attention-row__left">
-              <span className="hc-ws-dot hc-ws-dot--neutral" />
-              <span>8 documents are awaiting human approval</span>
-            </span>
-            <button
-              type="button"
-              className="hc-ws-action-link"
-              onClick={() => onNavigate('/workspace/approvals')}
-            >
-              Open approvals →
-            </button>
-          </li>
-          <li className="hc-attention-row">
-            <span className="hc-attention-row__left">
-              <span className="hc-ws-dot hc-ws-dot--red" />
-              <span>2 deliveries require reconciliation</span>
-            </span>
-            <button
-              type="button"
-              className="hc-ws-action-link"
-              onClick={() => onNavigate('/workspace/deliveries')}
-            >
-              Resolve deliveries →
-            </button>
-          </li>
-        </ul>
+        {!hasAttention ? (
+          <p className="hc-dash-desc" style={{ marginTop: 8 }}>
+            No documents or deliveries currently require attention.
+          </p>
+        ) : (
+          <ul className="hc-attention-list">
+            {data.needs_review_documents > 0 && (
+              <li className="hc-attention-row">
+                <span className="hc-attention-row__left">
+                  <span className="hc-ws-dot hc-ws-dot--amber" />
+                  <span>{data.needs_review_documents} documents require review</span>
+                </span>
+                <button
+                  type="button"
+                  className="hc-ws-action-link"
+                  onClick={() => onNavigate('/workspace/documents')}
+                >
+                  Review documents →
+                </button>
+              </li>
+            )}
+            {data.pending_approvals > 0 && (
+              <li className="hc-attention-row">
+                <span className="hc-attention-row__left">
+                  <span className="hc-ws-dot hc-ws-dot--neutral" />
+                  <span>{data.pending_approvals} documents are awaiting approval</span>
+                </span>
+                <button
+                  type="button"
+                  className="hc-ws-action-link"
+                  onClick={() => onNavigate('/workspace/approvals')}
+                >
+                  Open approvals →
+                </button>
+              </li>
+            )}
+            {data.failed_documents > 0 && (
+              <li className="hc-attention-row">
+                <span className="hc-attention-row__left">
+                  <span className="hc-ws-dot hc-ws-dot--red" />
+                  <span>{data.failed_documents} documents failed processing</span>
+                </span>
+                <button
+                  type="button"
+                  className="hc-ws-action-link"
+                  onClick={() => onNavigate('/workspace/documents')}
+                >
+                  Inspect documents →
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
       </section>
 
-      {/* Recent documents: Desktop Table + Purpose-Built Mobile Record List */}
+      {/* Recent documents */}
       <section className="hc-ws-card" aria-labelledby="dash-recent-title">
         <div className="hc-ws-card__header">
           <h2 id="dash-recent-title" className="hc-ws-card__title">
@@ -269,68 +273,46 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        <div className="hc-table-wrap hc-desktop-table">
-          <table className="hc-ws-table">
-            <thead>
-              <tr>
-                <th>Document</th>
-                <th>Vendor</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {RECENT_DOCS.map((doc) => (
-                <tr
-                  key={doc.id}
-                  onClick={() => onNavigate('/workspace/documents/review')}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <td>{doc.id}</td>
-                  <td className="hc-ws-table__vendor">{doc.vendor}</td>
-                  <td>{doc.amount}</td>
-                  <td>
-                    <span className="hc-ws-status">
-                      <span className={`hc-ws-dot hc-ws-dot--${doc.dot}`} />
-                      <span>{doc.status}</span>
-                    </span>
-                  </td>
-                  <td className="hc-ws-table__time">{doc.updated}</td>
+        {docsLoading ? (
+          <div className="hc-docs-empty">Loading documents…</div>
+        ) : docsError ? (
+          <div className="hc-docs-empty" role="alert">
+            Unable to load documents: {docsError}
+          </div>
+        ) : recentDocs.length === 0 ? (
+          <div className="hc-docs-empty">
+            No documents in this workspace yet. Upload will be available in Phase 1.4.
+          </div>
+        ) : (
+          <div className="hc-table-wrap">
+            <table className="hc-ws-table">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>File</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Updated</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <ul className="hc-mobile-records" aria-label="Recent documents list">
-          {RECENT_DOCS.map((doc) => (
-            <li key={doc.id}>
-              <button
-                type="button"
-                className="hc-mrec"
-                onClick={() => onNavigate('/workspace/documents/review')}
-              >
-                <div className="hc-mrec__row">
-                  <span className="hc-mrec__id">{doc.id}</span>
-                  <span className="hc-mrec__amt">{doc.amount}</span>
-                </div>
-                <div className="hc-mrec__row hc-mrec__row--sub">
-                  <span className="hc-mrec__muted">{doc.vendor}</span>
-                  <span className="hc-ws-status hc-mrec__status">
-                    <span className={`hc-ws-dot hc-ws-dot--${doc.dot}`} />
-                    <span>{doc.status}</span>
-                  </span>
-                </div>
-                <div className="hc-mrec__foot">{doc.updated}</div>
-              </button>
-            </li>
-          ))}
-        </ul>
+              </thead>
+              <tbody>
+                {recentDocs.map((doc) => (
+                  <tr key={doc.id}>
+                    <td>{doc.document_ref}</td>
+                    <td className="hc-ws-table__vendor">{doc.original_filename}</td>
+                    <td className="hc-ws-table__vendor">{doc.document_type}</td>
+                    <td>{doc.lifecycle_status}</td>
+                    <td className="hc-ws-table__time">{doc.updated_at}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <div className="hc-dash-meta">
-        <span>Illustrative preview data</span>
+        <span>Live workspace counts · Empty database baseline</span>
       </div>
     </WorkspaceLayout>
   );

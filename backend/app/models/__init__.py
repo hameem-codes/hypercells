@@ -13,7 +13,7 @@ from app.models.enums import (
     ValidationOutcome,
     ValidationSeverity,
 )
-from app.models.identity import Company, User, WorkspaceSettings
+from app.models.identity import Company, User, UserSession, WorkspaceSettings
 from app.models.mapping import LearnedMapping
 
 __all__ = [
@@ -33,6 +33,7 @@ __all__ = [
     "LineItem",
     "MappingType",
     "User",
+    "UserSession",
     "ValidationOutcome",
     "ValidationResult",
     "ValidationSeverity",

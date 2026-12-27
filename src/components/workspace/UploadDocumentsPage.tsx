@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { PipelineStepper } from '../shared/InteractiveUI';
+import { useAuth } from '../../lib/auth/AuthContext';
 
 interface UploadDocumentsPageProps {
   onNavigate: (path: string) => void;
@@ -32,6 +33,7 @@ function getExtLabel(name: string): string {
 export const UploadDocumentsPage: React.FC<UploadDocumentsPageProps> = ({
   onNavigate,
 }) => {
+  const { company } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [dragActive, setDragActive] = useState(false);
@@ -94,7 +96,7 @@ export const UploadDocumentsPage: React.FC<UploadDocumentsPageProps> = ({
   const handleProcess = () => {
     if (validFiles.length === 0) return;
     setSubmitNotice(
-      'Upload backend is not connected in this standalone frontend build. Connect your document upload endpoint to submit files.'
+      'Document upload and simulated extraction are not enabled yet (scheduled for Phase 1.4). No files were uploaded.'
     );
   };
 
@@ -114,7 +116,7 @@ export const UploadDocumentsPage: React.FC<UploadDocumentsPageProps> = ({
       <section className="hc-upload-company" aria-label="Accounting company">
         <div>
           <div className="hc-upload-company__label">Company</div>
-          <div className="hc-upload-company__name">ABC Enterprises</div>
+          <div className="hc-upload-company__name">{company?.name ?? 'Workspace'}</div>
         </div>
         <button
           type="button"

@@ -53,6 +53,8 @@ Set-Location backend
 
 All tests use isolated temporary SQLite databases and storage directories and never touch `backend/data/hypercells.db`.
 
-## Scope Notice (Phase 1.1)
+## Scope Notice (Phase 1.2)
 
-Only system endpoints (`/health`, `/ready`, `/meta`), empty schema initialization, and safe local storage primitives are implemented. Authentication, upload, mock extraction, validation, approvals, CSV export, learned mappings, Tally, and MCP are **not** implemented yet.
+Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization (`DEMO_MODE=true` and `APP_ENV!=production`), `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth (`/auth/login`, `/auth/me`, `/auth/logout`), same-origin CSRF check, `/workspace/summary`, `/workspace/settings`, and protected read-only collection endpoints (`/documents`, `/approvals`, `/deliveries`, `/mappings`, `/audit-events`).
+
+Document upload, mock extraction, validation, approval mutations, CSV export, learned mapping mutations, Tally, and MCP are **not** implemented yet.

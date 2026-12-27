@@ -10,8 +10,10 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
+from app.core.security import LoginAttemptLimiter
 from app.db.init_db import init_db
 from app.db.session import DatabaseManager
+from app.services.demo_init import initialize_demo_workspace
 from app.services.storage import LocalStorageService
 
 
@@ -24,9 +26,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage = LocalStorageService(app_settings)
         init_db(db_manager.engine)
         storage.init_directories()
+        if app_settings.demo_enabled:
+            with db_manager.session_factory() as session:
+                initialize_demo_workspace(session, app_settings)
         app.state.settings = app_settings
         app.state.db_manager = db_manager
         app.state.storage = storage
+        app.state.login_limiter = LoginAttemptLimiter()
         try:
             yield
         finally:

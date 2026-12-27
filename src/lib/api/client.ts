@@ -1,8 +1,19 @@
 import type {
   ApiErrorPayload,
+  ApprovalListItem,
+  AuditEventListItem,
+  AuthSessionResponse,
+  CollectionResponse,
+  DeliveryListItem,
+  DocumentListItem,
   HealthResponse,
+  LoginRequest,
+  LogoutResponse,
+  MappingListItem,
   MetaResponse,
   ReadinessResponse,
+  WorkspaceSettingsResponse,
+  WorkspaceSummaryResponse,
 } from './types';
 
 export const DEFAULT_API_BASE_URL = '/api/v1';
@@ -74,6 +85,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
         method: options.method ?? 'GET',
         headers,
         body: fetchBody,
+        credentials: 'include',
         signal: controller.signal,
       });
 
@@ -114,6 +126,29 @@ export function createApiClient(config: ApiClientConfig = {}) {
     getHealth: (signal?: AbortSignal) => request<HealthResponse>('/health', { signal }),
     getReadiness: (signal?: AbortSignal) => request<ReadinessResponse>('/ready', { signal }),
     getMeta: (signal?: AbortSignal) => request<MetaResponse>('/meta', { signal }),
+    login: (payload: LoginRequest, signal?: AbortSignal) =>
+      request<AuthSessionResponse>('/auth/login', {
+        method: 'POST',
+        body: payload,
+        signal,
+      }),
+    getMe: (signal?: AbortSignal) => request<AuthSessionResponse>('/auth/me', { signal }),
+    logout: (signal?: AbortSignal) =>
+      request<LogoutResponse>('/auth/logout', { method: 'POST', signal }),
+    getWorkspaceSummary: (signal?: AbortSignal) =>
+      request<WorkspaceSummaryResponse>('/workspace/summary', { signal }),
+    getWorkspaceSettings: (signal?: AbortSignal) =>
+      request<WorkspaceSettingsResponse>('/workspace/settings', { signal }),
+    getDocuments: (signal?: AbortSignal) =>
+      request<CollectionResponse<DocumentListItem>>('/documents', { signal }),
+    getApprovals: (signal?: AbortSignal) =>
+      request<CollectionResponse<ApprovalListItem>>('/approvals', { signal }),
+    getDeliveries: (signal?: AbortSignal) =>
+      request<CollectionResponse<DeliveryListItem>>('/deliveries', { signal }),
+    getMappings: (signal?: AbortSignal) =>
+      request<CollectionResponse<MappingListItem>>('/mappings', { signal }),
+    getAuditEvents: (signal?: AbortSignal) =>
+      request<CollectionResponse<AuditEventListItem>>('/audit-events', { signal }),
   };
 }
 

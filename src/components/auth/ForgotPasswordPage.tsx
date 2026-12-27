@@ -25,7 +25,7 @@ export const ForgotPasswordPage: React.FC<AuthPageProps> = ({
     setTimeout(() => {
       setLoading(false);
       setError(
-        'Password recovery backend is not connected in this standalone frontend build.'
+        'Password recovery is unavailable in the local prototype.'
       );
     }, 350);
   };

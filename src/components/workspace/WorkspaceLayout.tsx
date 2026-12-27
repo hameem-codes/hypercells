@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HypercellsLogo } from '../HypercellsLogo';
+import { useAuth } from '../../lib/auth/AuthContext';
+import { formatRoleLabel, getInitials } from '../../lib/auth/helpers';
 
 const STORAGE_KEY = 'hc-ws-sidebar-collapsed';
 
@@ -66,7 +68,6 @@ const WORKSPACE_NAV: NavItem[] = [
     id: 'approvals',
     label: 'Approvals',
     path: '/workspace/approvals',
-    count: 8,
     icon: (
       <svg {...iconProps}>
         <circle cx="12" cy="12" r="9" />
@@ -169,7 +170,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   onNavigate,
   children,
 }) => {
+  const { user, company, summary, logout } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem(STORAGE_KEY) === 'true';
@@ -177,6 +180,25 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       return false;
     }
   });
+
+  const companyName = company?.name ?? 'Workspace';
+  const companyInitial = companyName.charAt(0).toUpperCase() || 'W';
+  const userName = user?.name ?? 'Account';
+  const userRole = user ? formatRoleLabel(user.role) : '';
+  const userInitials = getInitials(userName);
+  const pendingApprovals = summary?.pending_approvals ?? 0;
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logout();
+      setDrawerOpen(false);
+      onNavigate('/sign-in');
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -232,8 +254,8 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             >
               <span className="hc-ws-nav-icon">{item.icon}</span>
               <span className="hc-ws-nav-text">{item.label}</span>
-              {item.count !== undefined && (
-                <span className="hc-ws-nav-count">{item.count}</span>
+              {item.id === 'approvals' && pendingApprovals > 0 && (
+                <span className="hc-ws-nav-count">{pendingApprovals}</span>
               )}
             </button>
           </li>
@@ -311,10 +333,10 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         <div className="hc-ws-divider" />
         {renderGroup('Development', DEV_NAV)}
 
-        <div className="hc-ws-selector" title="ABC Enterprises · Workspace">
-          <span className="hc-ws-selector__avatar">A</span>
+        <div className="hc-ws-selector" title={`${companyName} · Workspace`}>
+          <span className="hc-ws-selector__avatar">{companyInitial}</span>
           <span className="hc-ws-selector__meta">
-            <span className="hc-ws-selector__name">ABC Enterprises</span>
+            <span className="hc-ws-selector__name">{companyName}</span>
             <span className="hc-ws-selector__role">Workspace</span>
           </span>
         </div>
@@ -322,16 +344,16 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         <button
           type="button"
           className="hc-ws-account"
-          title="Syed Mateen · Account management"
+          title={`${userName} · Account management`}
           onClick={() => {
             setDrawerOpen(false);
             onNavigate('/workspace/account');
           }}
         >
-          <span className="hc-ws-account__avatar">SM</span>
+          <span className="hc-ws-account__avatar">{userInitials}</span>
           <span className="hc-ws-account__meta">
-            <span className="hc-ws-account__name">Syed Mateen</span>
-            <span className="hc-ws-account__role">Reviewer</span>
+            <span className="hc-ws-account__name">{userName}</span>
+            <span className="hc-ws-account__role">{userRole}</span>
           </span>
         </button>
       </aside>
@@ -373,14 +395,24 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             </div>
           </div>
 
-          <div
-            className="hc-ws-connection"
-            title="Tally status unavailable (preview)"
-          >
-            <span className="hc-ws-dot hc-ws-dot--neutral" />
-            <span className="hc-ws-connection__text">
-              Tally status unavailable (preview)
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              className="hc-ws-connection"
+              title="Local prototype · Simulated extraction mode"
+            >
+              <span className="hc-ws-dot hc-ws-dot--neutral" />
+              <span className="hc-ws-connection__text">
+                Local prototype (simulated mode)
+              </span>
+            </div>
+            <button
+              type="button"
+              className="hc-ws-action-link"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+            >
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
           </div>
         </header>
 

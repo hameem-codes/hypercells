@@ -58,7 +58,7 @@ export const SignUpPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
     setTimeout(() => {
       setLoading(false);
       setError(
-        'Registration backend is not connected in this standalone frontend build. Connect your auth endpoint to create accounts.'
+        'Public registration is unavailable in the local prototype. Sign in with the configured demonstration account.'
       );
     }, 350);
   };

@@ -28,6 +28,7 @@ from app.models import (
     LineItem,
     MappingType,
     User,
+    UserSession,
     ValidationResult,
     WorkspaceSettings,
 )
@@ -36,6 +37,7 @@ from app.services.storage import LocalStorageService, StorageError
 EXPECTED_TABLES = {
     "companies",
     "users",
+    "user_sessions",
     "workspace_settings",
     "documents",
     "document_revisions",
@@ -127,10 +129,20 @@ def test_meta_endpoint_accuracy_and_no_secrets(client: TestClient, isolated_sett
     body = response.json()
     assert body["version"] == "0.1.0"
     assert body["environment"] == "testing"
-    assert body["demo_mode"] is True
+    assert body["demo_mode"] is False
     assert body["extraction_mode"] == "simulated"
     assert body["supported_document_types"] == ["invoice", "receipt"]
-    assert all(flag is False for flag in body["features"].values())
+    assert body["features"] == {
+        "authentication": True,
+        "document_upload": False,
+        "mock_extraction": False,
+        "validation": False,
+        "approvals": False,
+        "csv_export": False,
+        "learned_mappings": False,
+        "tally_integration": False,
+        "mcp_integration": False,
+    }
 
     # Must not expose filesystem paths, DB URLs, or credentials
     raw = response.text
@@ -154,6 +166,7 @@ def test_database_initialization_and_empty_tables(isolated_settings: Settings) -
             for model in (
                 Company,
                 User,
+                UserSession,
                 WorkspaceSettings,
                 Document,
                 DocumentRevision,

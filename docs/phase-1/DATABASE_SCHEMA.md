@@ -87,6 +87,11 @@ All foreign keys use `ON DELETE RESTRICT` so cascading deletions cannot silently
 - Constraints: composite FK `(actor_user_id, company_id)` → `users(id, company_id)`.
 - Indexes: `ix_audit_events_company_created`, `ix_audit_events_entity`.
 
+### 3.12 `user_sessions` (`app/models/identity.py`, added in Phase 1.2)
+- Columns: `id` (PK, UUID str), `user_id` (FK → `users.id`, `ON DELETE RESTRICT`, indexed), `token_digest` (VARCHAR 64, unique, SHA-256 hex of raw token), `created_at` (UTC), `expires_at` (UTC, indexed), `revoked_at` (UTC, nullable).
+- Index: `ix_user_sessions_user_expires(user_id, expires_at)`.
+- Created idempotently via `Base.metadata.create_all(bind=engine)` without modifying existing tables.
+
 ---
 
 ## 4. Deferred Service-Level Invariants (Not Yet Enforced)

@@ -73,7 +73,7 @@ def meta(request: Request) -> MetaResponse:
         extraction_mode="simulated",
         supported_document_types=["invoice", "receipt"],
         features=FeatureAvailability(
-            authentication=False,
+            authentication=True,
             document_upload=False,
             mock_extraction=False,
             validation=False,

@@ -36,6 +36,19 @@ class Settings(BaseSettings):
     ]
     max_upload_size_bytes: int = 10 * 1024 * 1024  # 10 MiB
 
+    # Local prototype session cookie settings
+    session_cookie_name: str = "hc_session"
+    session_lifetime_hours: int = 24
+    session_cookie_secure: bool = False
+    session_cookie_samesite: str = "lax"
+
+    # Demonstration account (initialized ONLY when demo_mode=True and non-production)
+    demo_company_name: str = "ABC Enterprises"
+    demo_user_name: str = "Syed Mateen"
+    demo_user_email: str = "demo@hypercells.app"
+    demo_user_password: str = "demo1234"
+    demo_user_role: str = "administrator"
+
     @field_validator("api_prefix")
     @classmethod
     def validate_api_prefix(cls, value: str) -> str:
@@ -74,9 +87,29 @@ class Settings(BaseSettings):
             raise ValueError("MAX_UPLOAD_SIZE_BYTES must be positive.")
         return value
 
+    @field_validator("session_lifetime_hours")
+    @classmethod
+    def validate_session_lifetime_hours(cls, value: int) -> int:
+        if value <= 0 or value > 720:
+            raise ValueError("SESSION_LIFETIME_HOURS must be between 1 and 720.")
+        return value
+
+    @field_validator("session_cookie_samesite")
+    @classmethod
+    def validate_samesite(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in ("lax", "strict"):
+            raise ValueError("SESSION_COOKIE_SAMESITE must be 'lax' or 'strict'.")
+        return cleaned
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def demo_enabled(self) -> bool:
+        """Demo initialization is strictly forbidden in production."""
+        return bool(self.demo_mode and not self.is_production)
 
     def resolve_path(self, raw_path: Path) -> Path:
         """Resolve a configured path relative to the backend project root."""

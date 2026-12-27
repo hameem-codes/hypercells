@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { AuthLayout } from './AuthLayout';
+import { ApiClientError } from '../../lib/api/client';
+import { useAuth } from '../../lib/auth/AuthContext';
 
 interface AuthPageProps {
   onNavigate: (path: string) => void;
@@ -23,6 +25,7 @@ const DEMO_EMAIL = 'demo@hypercells.app';
 const DEMO_PASSWORD = 'demo1234';
 
 export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,8 +33,9 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
 
     if (!email.trim() || !email.includes('@')) {
@@ -44,19 +48,26 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      if (
-        email.trim().toLowerCase() === DEMO_EMAIL &&
-        password === DEMO_PASSWORD
-      ) {
-        onNavigate('/workspace/dashboard');
-        return;
+    try {
+      await login(email.trim(), password);
+      onNavigate('/workspace/dashboard');
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          setError('Invalid email or password.');
+        } else if (err.status === 429) {
+          setError('Too many failed login attempts. Please try again shortly.');
+        } else if (err.status === 0) {
+          setError('Unable to reach the Hypercells API service. Ensure the backend is running.');
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('Unable to sign in right now. Please try again.');
       }
-      setError(
-        'Invalid credentials. Use the demo account below (demo@hypercells.app / demo1234) or connect your auth backend.'
-      );
-    }, 350);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleFillDemo = () => {
@@ -163,7 +174,7 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           }}
         >
           <span>
-            <strong>Demo:</strong> {DEMO_EMAIL} / {DEMO_PASSWORD}
+            <strong>Local demo:</strong> {DEMO_EMAIL} / {DEMO_PASSWORD}
           </span>
           <button
             type="button"
