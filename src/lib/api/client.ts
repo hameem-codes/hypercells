@@ -4,8 +4,10 @@ import type {
   ApprovalListParams,
   ApprovalListResponse,
   AuditEventListItem,
+  AuditEventListParams,
+  AuditEventListResponse,
   AuthSessionResponse,
-  CollectionResponse,
+  DashboardResponse,
   DeliveryDetailResponse,
   DeliveryListParams,
   DeliveryListResponse,
@@ -342,8 +344,21 @@ export function createApiClient(config: ApiClientConfig = {}) {
         `/documents/${encodeURIComponent(documentId)}/mapping-confirmations`,
         { method: 'POST', body: payload, signal }
       ),
-    getAuditEvents: (signal?: AbortSignal) =>
-      request<CollectionResponse<AuditEventListItem>>('/audit-events', { signal }),
+    getDashboard: (days = 14, signal?: AbortSignal) =>
+      request<DashboardResponse>(`/workspace/dashboard?days=${days}`, { signal }),
+    getAuditEvents: (params: AuditEventListParams = {}, signal?: AbortSignal) => {
+      const qs = new URLSearchParams();
+      if (params.search?.trim()) qs.set('search', params.search.trim());
+      if (params.action?.trim()) qs.set('action', params.action.trim());
+      if (params.entity_type?.trim()) qs.set('entity_type', params.entity_type.trim());
+      if (params.outcome && params.outcome !== 'all') qs.set('outcome', params.outcome);
+      if (params.page) qs.set('page', String(params.page));
+      if (params.page_size) qs.set('page_size', String(params.page_size));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<AuditEventListResponse>(`/audit-events${suffix}`, { signal });
+    },
+    getAuditEventDetail: (eventId: string, signal?: AbortSignal) =>
+      request<AuditEventListItem>(`/audit-events/${encodeURIComponent(eventId)}`, { signal }),
   };
 }
 

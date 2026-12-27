@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.routes.approvals import router as approvals_router
+from app.api.routes.audit import router as audit_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.deliveries import router as deliveries_router
 from app.api.routes.documents import router as documents_router
@@ -15,6 +16,7 @@ api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(documents_router)
 api_router.include_router(approvals_router)
+api_router.include_router(audit_router)
 api_router.include_router(deliveries_router)
 api_router.include_router(mappings_router)
 api_router.include_router(workspace_router)

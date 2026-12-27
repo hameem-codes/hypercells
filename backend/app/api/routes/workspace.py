@@ -1,45 +1,15 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_company, get_db
-from app.models import (
-    Approval,
-    ApprovalStatus,
-    AuditEvent,
-    Company,
-    Delivery,
-    Document,
-    DocumentLifecycleStatus,
-    LearnedMapping,
-    User,
-    WorkspaceSettings,
-)
-from app.schemas.workspace import (
-    AuditEventListItem,
-    CollectionResponse,
-    DeliveryListItem,
-    MappingListItem,
-    WorkspaceSettingsResponse,
-    WorkspaceSummaryResponse,
-)
+from app.models import Company, WorkspaceSettings
+from app.schemas.workspace import WorkspaceSettingsResponse, WorkspaceSummaryResponse
+from app.services.dashboard_service import compute_dashboard_payload, compute_workspace_summary
 
 router = APIRouter(tags=["workspace"])
-
-
-def _count_docs_by_status(
-    db: Session, company_id: str, doc_status: DocumentLifecycleStatus
-) -> int:
-    return int(
-        db.execute(
-            select(func.count(Document.id)).where(
-                Document.company_id == company_id,
-                Document.lifecycle_status == doc_status,
-            )
-        ).scalar_one()
-    )
 
 
 @router.get("/workspace/summary", response_model=WorkspaceSummaryResponse)
@@ -47,49 +17,18 @@ def workspace_summary(
     company: Company = Depends(get_current_company),
     db: Session = Depends(get_db),
 ) -> WorkspaceSummaryResponse:
-    total_documents = int(
-        db.execute(
-            select(func.count(Document.id)).where(Document.company_id == company.id)
-        ).scalar_one()
-    )
-    pending_approvals = int(
-        db.execute(
-            select(func.count(Approval.id)).where(
-                Approval.company_id == company.id,
-                Approval.approval_status == ApprovalStatus.PENDING,
-            )
-        ).scalar_one()
-    )
-    deliveries = int(
-        db.execute(
-            select(func.count(Delivery.id)).where(Delivery.company_id == company.id)
-        ).scalar_one()
-    )
-    learned_mappings = int(
-        db.execute(
-            select(func.count(LearnedMapping.id)).where(LearnedMapping.company_id == company.id)
-        ).scalar_one()
-    )
+    summary = compute_workspace_summary(db, company.id)
+    summary.pop("awaiting_approval_documents", None)
+    return WorkspaceSummaryResponse(**summary)
 
-    return WorkspaceSummaryResponse(
-        total_documents=total_documents,
-        uploaded_documents=_count_docs_by_status(db, company.id, DocumentLifecycleStatus.UPLOADED),
-        processing_documents=_count_docs_by_status(
-            db, company.id, DocumentLifecycleStatus.PROCESSING
-        ),
-        needs_review_documents=_count_docs_by_status(
-            db, company.id, DocumentLifecycleStatus.NEEDS_REVIEW
-        ),
-        validated_documents=_count_docs_by_status(
-            db, company.id, DocumentLifecycleStatus.VALIDATED
-        ),
-        pending_approvals=pending_approvals,
-        approved_documents=_count_docs_by_status(db, company.id, DocumentLifecycleStatus.APPROVED),
-        exported_documents=_count_docs_by_status(db, company.id, DocumentLifecycleStatus.EXPORTED),
-        failed_documents=_count_docs_by_status(db, company.id, DocumentLifecycleStatus.FAILED),
-        deliveries=deliveries,
-        learned_mappings=learned_mappings,
-    )
+
+@router.get("/workspace/dashboard")
+def workspace_dashboard(
+    days: int = Query(default=14, ge=1, le=90),
+    company: Company = Depends(get_current_company),
+    db: Session = Depends(get_db),
+) -> dict:
+    return compute_dashboard_payload(db, company.id, days=days)
 
 
 @router.get("/workspace/settings", response_model=WorkspaceSettingsResponse)
@@ -113,34 +52,3 @@ def workspace_settings(
         currency=row.currency,
         updated_at=row.updated_at,
     )
-
-
-@router.get("/audit-events", response_model=CollectionResponse[AuditEventListItem])
-def list_audit_events(
-    company: Company = Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> CollectionResponse[AuditEventListItem]:
-    rows = (
-        db.execute(
-            select(AuditEvent, User.name)
-            .outerjoin(User, AuditEvent.actor_user_id == User.id)
-            .where(AuditEvent.company_id == company.id)
-            .order_by(AuditEvent.created_at.desc())
-        )
-        .all()
-    )
-    items = [
-        AuditEventListItem(
-            id=ev.id,
-            action=ev.action,
-            entity_type=ev.entity_type,
-            entity_id=ev.entity_id,
-            actor_user_id=ev.actor_user_id,
-            actor_name=actor_name,
-            outcome=ev.outcome.value,
-            event_metadata=ev.event_metadata,
-            created_at=ev.created_at,
-        )
-        for ev, actor_name in rows
-    ]
-    return CollectionResponse(items=items, total=len(items))

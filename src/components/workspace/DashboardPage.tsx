@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { DocumentProcessingChart, DocumentStatusChart } from './DashboardCharts';
 import { ApiClientError, apiClient } from '../../lib/api/client';
-import type { DocumentListItem } from '../../lib/api/types';
+import type { DashboardResponse } from '../../lib/api/types';
 import { useAuth } from '../../lib/auth/AuthContext';
 import { createEmptyWorkspaceSummary, toStatusBreakdown } from '../../lib/auth/helpers';
 import {
@@ -17,46 +17,42 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
-  const { summary, summaryError, refreshSummary, handleUnauthorized } = useAuth();
-  const [recentDocs, setRecentDocs] = useState<DocumentListItem[]>([]);
-  const [docsLoading, setDocsLoading] = useState(true);
-  const [docsError, setDocsError] = useState<string | null>(null);
+  const { summary, refreshSummary, handleUnauthorized } = useAuth();
+  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
     void refreshSummary();
-    let active = true;
-    setDocsLoading(true);
-    setDocsError(null);
     apiClient
-      .getDocuments()
+      .getDashboard(14, controller.signal)
       .then((res) => {
-        if (!active) return;
-        setRecentDocs(res.items.slice(0, 5));
+        setDashboard(res);
       })
       .catch((err) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         if (err instanceof ApiClientError && err.status === 401) {
           handleUnauthorized();
           return;
         }
-        setDocsError(
-          err instanceof Error ? err.message : 'Unable to load recent documents.'
+        setError(
+          err instanceof Error ? err.message : 'Unable to load dashboard analytics.'
         );
       })
       .finally(() => {
-        if (active) setDocsLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [refreshSummary, handleUnauthorized]);
 
-  const data = summary ?? createEmptyWorkspaceSummary();
+  const data = dashboard?.summary ?? summary ?? createEmptyWorkspaceSummary();
   const statusSegments = toStatusBreakdown(data);
-  const hasAttention =
-    data.needs_review_documents > 0 ||
-    data.pending_approvals > 0 ||
-    data.failed_documents > 0;
+  const attention = dashboard?.needs_attention ?? [];
+  const recentDocs = dashboard?.recent_documents ?? [];
+  const fin = dashboard?.financial_summary;
 
   return (
     <WorkspaceLayout
@@ -79,9 +75,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {summaryError && (
+      {error && (
         <div className="hc-upload-error-banner" role="alert">
-          Unable to load workspace metrics: {summaryError}
+          Unable to load workspace metrics: {error}
         </div>
       )}
 
@@ -187,7 +183,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <span className="hc-dash-kpi__label">Exported deliveries</span>
               <span className="hc-dash-kpi__value">{data.deliveries}</span>
               <span className="hc-dash-kpi__sub">
-                {data.deliveries === 0 ? 'No exports yet' : 'Recorded deliveries'}
+                {fin && fin.exported_current_paise > 0
+                  ? `${formatPaiseINR(fin.exported_current_paise)} exported`
+                  : data.deliveries === 0
+                  ? 'No exports yet'
+                  : 'Recorded deliveries'}
               </span>
             </div>
           </div>
@@ -199,9 +199,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         <DocumentProcessingChart
           cohorts={[]}
           periodLabel="last 14 days"
-          error={summaryError}
+          error={error}
         />
-        <DocumentStatusChart segments={statusSegments} error={summaryError} />
+        <DocumentStatusChart segments={statusSegments} error={error} />
       </div>
 
       {/* Needs attention */}
@@ -209,57 +209,36 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         <h2 id="dash-attention-title" className="hc-ws-card__title">
           Needs attention
         </h2>
-        {!hasAttention ? (
+        {loading ? (
+          <p className="hc-dash-desc" style={{ marginTop: 8 }}>Loading…</p>
+        ) : attention.length === 0 ? (
           <p className="hc-dash-desc" style={{ marginTop: 8 }}>
             No documents or deliveries currently require attention.
           </p>
         ) : (
           <ul className="hc-attention-list">
-            {data.needs_review_documents > 0 && (
-              <li className="hc-attention-row">
+            {attention.map((item) => (
+              <li key={item.document_id} className="hc-attention-row">
                 <span className="hc-attention-row__left">
-                  <span className="hc-ws-dot hc-ws-dot--amber" />
-                  <span>{data.needs_review_documents} documents require review</span>
+                  <span
+                    className={`hc-ws-dot hc-ws-dot--${lifecycleStatusDot(
+                      item.lifecycle_status
+                    )}`}
+                  />
+                  <span>
+                    <strong>{item.document_ref}</strong>
+                    {item.supplier_name ? ` · ${item.supplier_name}` : ''} — {item.reason}
+                  </span>
                 </span>
                 <button
                   type="button"
                   className="hc-ws-action-link"
-                  onClick={() => onNavigate('/workspace/documents')}
+                  onClick={() => onNavigate(item.route)}
                 >
-                  Review documents →
+                  Open →
                 </button>
               </li>
-            )}
-            {data.pending_approvals > 0 && (
-              <li className="hc-attention-row">
-                <span className="hc-attention-row__left">
-                  <span className="hc-ws-dot hc-ws-dot--neutral" />
-                  <span>{data.pending_approvals} documents are awaiting approval</span>
-                </span>
-                <button
-                  type="button"
-                  className="hc-ws-action-link"
-                  onClick={() => onNavigate('/workspace/approvals')}
-                >
-                  Open approvals →
-                </button>
-              </li>
-            )}
-            {data.failed_documents > 0 && (
-              <li className="hc-attention-row">
-                <span className="hc-attention-row__left">
-                  <span className="hc-ws-dot hc-ws-dot--red" />
-                  <span>{data.failed_documents} documents failed processing</span>
-                </span>
-                <button
-                  type="button"
-                  className="hc-ws-action-link"
-                  onClick={() => onNavigate('/workspace/documents')}
-                >
-                  Inspect documents →
-                </button>
-              </li>
-            )}
+            ))}
           </ul>
         )}
       </section>
@@ -279,15 +258,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        {docsLoading ? (
+        {loading ? (
           <div className="hc-docs-empty">Loading documents…</div>
-        ) : docsError ? (
+        ) : error ? (
           <div className="hc-docs-empty" role="alert">
-            Unable to load documents: {docsError}
+            Unable to load documents: {error}
           </div>
         ) : recentDocs.length === 0 ? (
           <div className="hc-docs-empty">
-            No documents in this workspace yet. Upload will be available in Phase 1.4.
+            No documents in this workspace yet. Upload PDFs or images to begin.
           </div>
         ) : (
           <div className="hc-table-wrap">
@@ -307,9 +286,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   <tr
                     key={doc.id}
                     style={{ cursor: 'pointer' }}
-                    onClick={() =>
-                      onNavigate(`/workspace/documents/${encodeURIComponent(doc.id)}`)
-                    }
+                    onClick={() => onNavigate(doc.route)}
                   >
                     <td className="hc-docs-id">{doc.document_ref}</td>
                     <td className="hc-ws-table__vendor">
@@ -343,7 +320,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       </section>
 
       <div className="hc-dash-meta">
-        <span>Live workspace counts · Empty database baseline</span>
+        <span>
+          Live workspace analytics · Simulated extraction mode (processing time metrics unavailable)
+        </span>
       </div>
     </WorkspaceLayout>
   );

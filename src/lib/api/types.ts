@@ -572,6 +572,67 @@ export interface AuditEventListItem {
   created_at: string;
 }
 
+export interface AuditEventListResponse {
+  items: AuditEventListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  outcome_counts: Record<string, number>;
+}
+
+export interface AuditEventListParams {
+  search?: string;
+  action?: string;
+  entity_type?: string;
+  outcome?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface DashboardResponse {
+  summary: WorkspaceSummaryResponse;
+  lifecycle_distribution: Array<{ status: string; count: number }>;
+  financial_summary: {
+    currency: string;
+    validated_paise: number;
+    approved_unexported_paise: number;
+    exported_current_paise: number;
+    invoice_exported_current_paise: number;
+    receipt_exported_current_paise: number;
+    historical_delivered_paise: number;
+  };
+  needs_attention: Array<{
+    document_id: string;
+    document_ref: string;
+    supplier_name: string | null;
+    lifecycle_status: string;
+    reason: string;
+    timestamp: string;
+    route: string;
+  }>;
+  recent_documents: Array<{
+    id: string;
+    document_ref: string;
+    original_filename: string;
+    document_type: string;
+    supplier_name: string | null;
+    current_revision: number;
+    lifecycle_status: string;
+    grand_total_paise: number | null;
+    created_at: string;
+    route: string;
+  }>;
+  activity_series: Array<{
+    date: string;
+    uploaded: number;
+    validated: number;
+    approved: number;
+    exported: number;
+  }>;
+  available_processing_metrics: Record<string, number> | null;
+  generated_at: string;
+}
+
 export interface CollectionResponse<T> {
   items: T[];
   total: number;

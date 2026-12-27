@@ -160,6 +160,14 @@ All endpoints require authentication (`401` otherwise), derive company scope fro
 
 ---
 
-## 8. Not Implemented Yet (Phases 1.9–1.11)
+## 8. Dashboard Analytics & Audit Endpoints (Phase 1.9)
 
-No endpoints exist yet for full dashboard analytics, Tally/MCP integration, stock-item mapping mutations, settings mutation, or account/team management.
+- `GET /api/v1/workspace/dashboard?days=14` — company-scoped dashboard analytics (`summary`, `lifecycle_distribution`, `financial_summary`, `needs_attention`, `recent_documents`, `activity_series`, `available_processing_metrics: null`, `generated_at`). Reuses `compute_workspace_summary()` shared with `GET /api/v1/workspace/summary`.
+- `GET /api/v1/audit-events` — paginated company-scoped audit trail supporting `search`, `action`, `entity_type`, `outcome`, `date_from`, `date_to`, `page`, `page_size` (`le=100`). Ordered deterministically by `created_at DESC, id DESC`.
+- `GET /api/v1/audit-events/{event_id}` — safe company-scoped event detail (`404` if missing or cross-company).
+
+---
+
+## 9. Not Implemented Yet (Phases 1.10–1.11)
+
+No endpoints exist yet for remaining workspace settings mutations, team invitations, evaluation benchmarking, Tally/MCP integration, or stock-item mappings.

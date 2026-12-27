@@ -53,8 +53,8 @@ Set-Location backend
 
 All tests use isolated temporary SQLite databases and storage directories and never touch `backend/data/hypercells.db`.
 
-## Scope Notice (Phase 1.8)
+## Scope Notice (Phase 1.9)
 
-Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization, `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth, same-origin CSRF check, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation with Indian FY duplicate detection, revision-bound human approval workflow, idempotent CSV export generation & authenticated downloads, and persistent human-confirmed vendor learned mappings (`/mappings`, `/mappings/{id}`, `/mappings/{id}/deactivate`, `/documents/{id}/mapping-suggestions`, `/documents/{id}/mapping-confirmations`).
+Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization, `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth, same-origin CSRF check, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation with Indian FY duplicate detection, revision-bound human approval workflow, idempotent CSV export generation & authenticated downloads, persistent human-confirmed vendor learned mappings, backend-driven dashboard analytics (`/workspace/dashboard`, shared `/workspace/summary`), and paginated/filtered append-only audit logs (`/audit-events`, `/audit-events/{id}`).
 
-Stock-item mappings, full dashboard analytics, Tally posting, MCP, and real OCR/AI are **not** implemented yet.
+Settings mutations, team invitations, evaluation benchmarking, stock-item mappings, Tally posting, MCP, and real OCR/AI are **not** implemented yet.
