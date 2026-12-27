@@ -150,9 +150,6 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Approvals</h1>
-          <p className="hc-dash-desc">
-            Review and authorize financial documents before delivery.
-          </p>
         </div>
         <button
           type="button"
@@ -294,7 +291,6 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
 
           <div className="hc-appr-detail__head">
             <div>
-              <div className="hc-appr-eyebrow">APPROVAL REQUEST</div>
               <div className="hc-appr-title-row">
                 <h2 className="hc-appr-doc-id">{current.id}</h2>
                 <span className="hc-ws-status">

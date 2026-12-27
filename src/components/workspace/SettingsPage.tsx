@@ -50,9 +50,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Settings</h1>
-          <p className="hc-dash-desc">
-            Manage workspace preferences and application behaviour.
-          </p>
         </div>
       </div>
 
@@ -111,9 +108,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
             <>
               <div>
                 <h2 className="hc-set-heading">General</h2>
-                <p className="hc-dash-desc">
-                  Manage your workspace identity and regional preferences.
-                </p>
               </div>
 
               {notice && (
@@ -126,17 +120,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               <section className="hc-ws-card hc-set-card">
                 <div className="hc-set-card__head">
                   <h3 className="hc-ws-card__title">Workspace information</h3>
-                  <p className="hc-set-card__sub">
-                    Basic information used throughout Hypercells.
-                  </p>
                 </div>
 
                 <div className="hc-set-row">
                   <div>
                     <div className="hc-set-row__label">Workspace name</div>
-                    <div className="hc-set-row__sub">
-                      Display name for this workspace.
-                    </div>
                   </div>
                   <input
                     className="hc-rev-input hc-set-input"
@@ -152,9 +140,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 <div className="hc-set-row">
                   <div>
                     <div className="hc-set-row__label">Accounting company</div>
-                    <div className="hc-set-row__sub">
-                      Company associated with this workspace.
-                    </div>
                   </div>
                   <div className="hc-set-locked">
                     <span>ABC Enterprises</span>

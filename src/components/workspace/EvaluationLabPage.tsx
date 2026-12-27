@@ -75,10 +75,6 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Evaluation lab</h1>
-          <p className="hc-dash-desc">
-            Measure extraction accuracy, validation reliability and processing
-            performance.
-          </p>
         </div>
         <button
           type="button"

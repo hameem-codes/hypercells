@@ -68,9 +68,6 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Account management</h1>
-          <p className="hc-dash-desc">
-            Manage your account, workspace members and access permissions.
-          </p>
         </div>
       </div>
 
@@ -136,9 +133,6 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
               <div className="hc-dash-header">
                 <div>
                   <h2 className="hc-set-heading">Team members</h2>
-                  <p className="hc-dash-desc">
-                    Manage who has access to ABC Enterprises.
-                  </p>
                 </div>
                 <button
                   type="button"

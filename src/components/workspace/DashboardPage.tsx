@@ -64,9 +64,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Dashboard</h1>
-          <p className="hc-dash-desc">
-            Monitor document processing and accounting deliveries.
-          </p>
         </div>
 
         <button
@@ -333,8 +330,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       </section>
 
       <div className="hc-dash-meta">
-        <span>Hypercells v3.0 (Illustrative preview)</span>
-        <span>Last refreshed just now</span>
+        <span>Illustrative preview data</span>
       </div>
     </WorkspaceLayout>
   );

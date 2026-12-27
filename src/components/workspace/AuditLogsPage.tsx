@@ -211,9 +211,6 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Audit logs</h1>
-          <p className="hc-dash-desc">
-            Trace document activity, financial decisions and system changes.
-          </p>
         </div>
         <button
           type="button"

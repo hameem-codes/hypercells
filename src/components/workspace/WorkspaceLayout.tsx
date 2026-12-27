@@ -363,8 +363,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               </svg>
             </button>
             <div className="hc-ws-breadcrumb">
-              <span className="hc-ws-breadcrumb__muted">{breadcrumbGroup}</span>
-              <span className="hc-ws-breadcrumb__sep">/</span>
+              {breadcrumbGroup && breadcrumbGroup !== 'Workspace' && (
+                <>
+                  <span className="hc-ws-breadcrumb__muted">{breadcrumbGroup}</span>
+                  <span className="hc-ws-breadcrumb__sep">/</span>
+                </>
+              )}
               <span className="hc-ws-breadcrumb__current">{breadcrumb}</span>
             </div>
           </div>

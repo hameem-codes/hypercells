@@ -177,10 +177,6 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Deliveries</h1>
-          <p className="hc-dash-desc">
-            Track accounting deliveries, resolve exceptions and verify posting
-            outcomes.
-          </p>
         </div>
         <button
           type="button"
@@ -278,19 +274,19 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
               Status distribution <span className="hc-chart-card__sub">(102 deliveries)</span>
             </h2>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, justifyContent: 'center', flex: 1 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center', flex: 1 }}>
             <SegmentedBar
-              height={12}
+              height={10}
               ariaLabel="Delivery status distribution: 96 delivered, 3 pending, 2 reconciliation required, 1 failed"
               items={[
                 { key: 'delivered', label: 'Delivered', value: 96, color: '#38634E' },
                 { key: 'pending', label: 'Pending', value: 3, color: '#A3ADA5' },
-                { key: 'reconciliation', label: 'Reconciliation required', value: 2, color: '#C7A15B' },
+                { key: 'reconciliation', label: 'Reconcile', value: 2, color: '#C7A15B' },
                 { key: 'failed', label: 'Failed', value: 1, color: '#B45D5D' },
               ]}
             />
-            <p style={{ margin: 0, fontSize: 12, color: '#626b65', lineHeight: 1.5 }}>
-              Uncertain Tally outcomes must be reconciled before retrying to prevent duplicate vouchers.
+            <p style={{ margin: 0, fontSize: 12, color: '#626b65', lineHeight: 1.45 }}>
+              Reconcile uncertain Tally outcomes before retrying to prevent duplicate vouchers.
             </p>
           </div>
         </section>

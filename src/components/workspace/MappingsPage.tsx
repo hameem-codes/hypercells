@@ -165,10 +165,6 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Learned mappings</h1>
-          <p className="hc-dash-desc">
-            Manage reusable supplier and stock item mappings for your accounting
-            company.
-          </p>
         </div>
         <button
           type="button"

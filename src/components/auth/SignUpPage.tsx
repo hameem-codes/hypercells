@@ -66,7 +66,6 @@ export const SignUpPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   return (
     <AuthLayout onNavigate={onNavigate}>
       <h2 className="hc-auth__title">Create your account</h2>
-      <p className="hc-auth__intro">Get started with your Hypercells workspace.</p>
 
       <form className="hc-auth__form" onSubmit={handleSubmit} noValidate>
         <div className="hc-auth__field">

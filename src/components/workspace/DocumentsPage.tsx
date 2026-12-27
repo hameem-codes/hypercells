@@ -219,9 +219,6 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Documents</h1>
-          <p className="hc-dash-desc">
-            Manage invoices and receipts throughout their processing lifecycle.
-          </p>
         </div>
 
         <button
@@ -234,19 +231,19 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
-      {/* Compact Status Distribution Strip */}
-      <div className="hc-ws-card" style={{ padding: '12px 16px' }}>
-        <SegmentedBar
-          ariaLabel="Document lifecycle distribution across 128 documents"
-          items={[
-            { key: 'completed', label: 'Completed', value: 102, color: '#38634E' },
-            { key: 'review', label: 'Needs review', value: 12, color: '#C7A15B' },
-            { key: 'approval', label: 'Awaiting approval', value: 8, color: '#A5C7A4' },
-            { key: 'processing', label: 'Processing', value: 4, color: '#668BA5' },
-            { key: 'exceptions', label: 'Exceptions', value: 2, color: '#B45D5D' },
-          ]}
-        />
-      </div>
+      {/* Compact Status Distribution Strip (tabs serve as legend) */}
+      <SegmentedBar
+        showLegend={false}
+        height={6}
+        ariaLabel="Document lifecycle distribution across 128 documents"
+        items={[
+          { key: 'completed', label: 'Completed', value: 102, color: '#38634E' },
+          { key: 'review', label: 'Needs review', value: 12, color: '#C7A15B' },
+          { key: 'approval', label: 'Awaiting approval', value: 8, color: '#A5C7A4' },
+          { key: 'processing', label: 'Processing', value: 4, color: '#668BA5' },
+          { key: 'exceptions', label: 'Exceptions', value: 2, color: '#B45D5D' },
+        ]}
+      />
 
       {/* Lifecycle Tabs */}
       <div className="hc-docs-tabs" role="tablist" aria-label="Document lifecycle">

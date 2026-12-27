@@ -107,9 +107,6 @@ export const UploadDocumentsPage: React.FC<UploadDocumentsPageProps> = ({
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Upload documents</h1>
-          <p className="hc-dash-desc">
-            Add purchase invoices and receipts for processing.
-          </p>
         </div>
       </div>
 
@@ -217,10 +214,7 @@ export const UploadDocumentsPage: React.FC<UploadDocumentsPageProps> = ({
         <div className="hc-ws-card">
           {files.length === 0 ? (
             <div className="hc-upload-empty">
-              <div className="hc-upload-empty__title">No files selected.</div>
-              <div className="hc-upload-empty__sub">
-                Add purchase invoices or receipts using the upload area above.
-              </div>
+              <div className="hc-upload-empty__title">No files selected</div>
             </div>
           ) : (
             <ul className="hc-upload-list">

@@ -33,10 +33,6 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
       <div className="hc-dash-header">
         <div>
           <h1 className="hc-dash-title">Integrations</h1>
-          <p className="hc-dash-desc">
-            Manage accounting destinations and programmatic access to
-            Hypercells.
-          </p>
         </div>
         <button
           type="button"
@@ -70,9 +66,6 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
           <h2 id="integ-dest-title" className="hc-ws-card__title">
             Accounting destinations
           </h2>
-          <p className="hc-integ-group__sub">
-            Deliver approved financial documents to your accounting workflow.
-          </p>
         </div>
 
         <div className="hc-ws-card hc-integ-list">
@@ -137,9 +130,6 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
           <h2 id="integ-dev-title" className="hc-ws-card__title">
             Developer access
           </h2>
-          <p className="hc-integ-group__sub">
-            Connect external applications to the Hypercells service layer.
-          </p>
         </div>
 
         <div className="hc-ws-card hc-integ-list">
