@@ -96,11 +96,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 className="hc-set-nav__item hc-set-nav__item--ext"
-                onClick={() =>
-                  setNotice(
-                    'Account management (Screen 12) is not yet implemented.'
-                  )
-                }
+                onClick={() => onNavigate('/workspace/account')}
               >
                 <span>Account management</span>
                 <span aria-hidden="true">↗</span>
