@@ -19,6 +19,9 @@ const EyeIcon = ({ open }: { open: boolean }) =>
     </svg>
   );
 
+const DEMO_EMAIL = 'demo@hypercells.app';
+const DEMO_PASSWORD = 'demo1234';
+
 export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,10 +45,23 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
+      if (
+        email.trim().toLowerCase() === DEMO_EMAIL &&
+        password === DEMO_PASSWORD
+      ) {
+        onNavigate('/workspace/dashboard');
+        return;
+      }
       setError(
-        'Authentication backend is not connected in this standalone frontend build. Connect your auth endpoint to sign in.'
+        'Invalid credentials. Use the demo account below (demo@hypercells.app / demo1234) or connect your auth backend.'
       );
     }, 350);
+  };
+
+  const handleFillDemo = () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setError(null);
   };
 
   return (
@@ -122,6 +138,34 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
       </form>
 
       <div className="hc-auth__assist">
+        <div
+          style={{
+            marginBottom: 14,
+            padding: '10px 12px',
+            borderRadius: 6,
+            border: '1px solid #d7e2da',
+            backgroundColor: '#f3f7f4',
+            fontSize: 12.5,
+            lineHeight: 1.5,
+            color: '#2d3a32',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <span>
+            <strong>Demo:</strong> {DEMO_EMAIL} / {DEMO_PASSWORD}
+          </span>
+          <button
+            type="button"
+            className="hc-auth__link"
+            onClick={handleFillDemo}
+          >
+            Auto-fill
+          </button>
+        </div>
         <div>
           Don&apos;t have an account?{' '}
           <button
