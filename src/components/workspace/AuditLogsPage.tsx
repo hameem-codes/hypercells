@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { FilterSheet } from './FilterSheet';
+import { DetailDrawer, MiniBarChart } from '../shared/InteractiveUI';
 
 interface AuditLogsPageProps {
   onNavigate: (path: string) => void;
@@ -145,6 +146,7 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
   const [outcomeFilter, setOutcomeFilter] = useState('all');
   const [notice, setNotice] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<(typeof EVENTS)[number] | null>(null);
 
   const activeFilters =
     (actorFilter !== 'all' ? 1 : 0) + (outcomeFilter !== 'all' ? 1 : 0);
@@ -241,6 +243,33 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
+      {/* Daily Audit Event Activity (Illustrative Preview) */}
+      <section className="hc-chart-card" aria-label="Audit activity chart">
+        <div className="hc-chart-card__head">
+          <h2 className="hc-chart-card__title">
+            Event activity <span className="hc-chart-card__sub">(preview, last 7 days)</span>
+          </h2>
+        </div>
+        <MiniBarChart
+          height={132}
+          ariaLabel="Illustrative daily audit event counts by outcome"
+          series={[
+            { key: 'success', label: 'Success', color: '#38634E' },
+            { key: 'attention', label: 'Attention', color: '#C7A15B' },
+            { key: 'blocked', label: 'Blocked', color: '#B45D5D' },
+          ]}
+          data={[
+            { label: 'Dec 15', values: { success: 28, attention: 4, blocked: 1 } },
+            { label: 'Dec 16', values: { success: 34, attention: 3, blocked: 0 } },
+            { label: 'Dec 17', values: { success: 31, attention: 5, blocked: 1 } },
+            { label: 'Dec 18', values: { success: 29, attention: 2, blocked: 0 } },
+            { label: 'Dec 19', values: { success: 36, attention: 4, blocked: 1 } },
+            { label: 'Dec 20', values: { success: 38, attention: 3, blocked: 0 } },
+            { label: 'Dec 21', values: { success: 33, attention: 2, blocked: 1 } },
+          ]}
+        />
+      </section>
+
       {/* Tabs */}
       <div className="hc-docs-tabs" role="tablist" aria-label="Audit categories">
         {TABS.map((t) => (
@@ -315,7 +344,11 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
                 </tr>
               ) : (
                 filtered.map((ev) => (
-                  <tr key={`${ev.time}-${ev.resource}`}>
+                  <tr
+                    key={`${ev.time}-${ev.resource}`}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setSelectedEvent(ev)}
+                  >
                     <td>
                       <div className="hc-docs-id">{ev.time}</div>
                       <div className="hc-docs-filename">{ev.date}</div>
@@ -411,6 +444,44 @@ export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
           Audit records are read-only. Select an event to inspect its details.
         </span>
       </div>
+
+      <DetailDrawer
+        open={selectedEvent !== null}
+        onClose={() => setSelectedEvent(null)}
+        title={selectedEvent?.event ?? ''}
+        subtitle={selectedEvent ? `Read-only audit event · ${selectedEvent.resource}` : undefined}
+        footer={
+          <button type="button" className="hc-rev-outline-btn" onClick={() => setSelectedEvent(null)}>
+            Close
+          </button>
+        }
+      >
+        {selectedEvent && (
+          <>
+            <div className="hc-dkv-grid">
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Actor</div>
+                <div className="hc-dkv__v">{selectedEvent.actor}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Outcome</div>
+                <div className="hc-dkv__v">{selectedEvent.outcome}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Source</div>
+                <div className="hc-dkv__v">{selectedEvent.source}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Resource</div>
+                <div className="hc-dkv__v">{selectedEvent.resource}</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 12.5, color: '#626b65', lineHeight: 1.5 }}>
+              Recorded at {selectedEvent.time} on {selectedEvent.date}. Audit records are immutable and read-only; sensitive credentials and tokens are excluded.
+            </div>
+          </>
+        )}
+      </DetailDrawer>
     </WorkspaceLayout>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SegmentedBar } from '../shared/InteractiveUI';
 
 interface ReviewStudioPageProps {
   onNavigate: (path: string) => void;
@@ -414,6 +415,17 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
                   </div>
 
                   <div className="hc-rev-section-title">Financial summary</div>
+                  <div style={{ marginBottom: 10 }}>
+                    <SegmentedBar
+                      height={7}
+                      ariaLabel="Invoice composition: Taxable ₹10,000, CGST ₹900, SGST ₹900"
+                      items={[
+                        { key: 'taxable', label: 'Taxable', value: 10000, color: '#38634E' },
+                        { key: 'cgst', label: 'CGST', value: 900, color: '#A5C7A4' },
+                        { key: 'sgst', label: 'SGST', value: 900, color: '#C7A15B' },
+                      ]}
+                    />
+                  </div>
                   <div className="hc-rev-summary">
                     <div className="hc-rev-summary__row">
                       <span>Taxable amount</span>

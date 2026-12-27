@@ -13,6 +13,26 @@ export const SignUpPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const checks = {
+    len: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    num: /\d/.test(password),
+    sym: /[^A-Za-z0-9]/.test(password),
+  };
+  const strengthScore = Object.values(checks).filter(Boolean).length;
+  const strengthLabel =
+    strengthScore === 0
+      ? 'Enter a password'
+      : strengthScore <= 1
+      ? 'Weak'
+      : strengthScore === 2
+      ? 'Fair'
+      : strengthScore === 3
+      ? 'Good'
+      : 'Strong';
+  const strengthColor =
+    strengthScore <= 1 ? '#B45D5D' : strengthScore === 2 ? '#C7A15B' : '#38634E';
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -95,6 +115,36 @@ export const SignUpPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          {password.length > 0 && (
+            <div className="hc-pw-strength" aria-live="polite">
+              <div className="hc-pw-strength__bars">
+                {[1, 2, 3, 4].map((lvl) => (
+                  <span
+                    key={lvl}
+                    className="hc-pw-strength__bar"
+                    style={
+                      strengthScore >= lvl ? { backgroundColor: strengthColor } : undefined
+                    }
+                  />
+                ))}
+              </div>
+              <span className="hc-pw-strength__label">Strength: {strengthLabel}</span>
+              <ul className="hc-pw-checklist">
+                <li className={checks.len ? 'hc-pw-checklist__ok' : undefined}>
+                  {checks.len ? '✓' : '○'} 8+ characters
+                </li>
+                <li className={checks.upper ? 'hc-pw-checklist__ok' : undefined}>
+                  {checks.upper ? '✓' : '○'} Uppercase letter
+                </li>
+                <li className={checks.num ? 'hc-pw-checklist__ok' : undefined}>
+                  {checks.num ? '✓' : '○'} Number
+                </li>
+                <li className={checks.sym ? 'hc-pw-checklist__ok' : undefined}>
+                  {checks.sym ? '✓' : '○'} Symbol
+                </li>
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="hc-auth__field">
@@ -111,6 +161,11 @@ export const SignUpPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             onChange={(e) => setConfirm(e.target.value)}
             required
           />
+          {confirm.length > 0 && password !== confirm && (
+            <div className="hc-caps-warn" style={{ color: '#B45D5D' }}>
+              Passwords do not match.
+            </div>
+          )}
         </div>
 
         {error && (

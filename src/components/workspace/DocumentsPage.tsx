@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { FilterSheet } from './FilterSheet';
+import { DetailDrawer, FilterChip, SegmentedBar } from '../shared/InteractiveUI';
 
 interface DocumentsPageProps {
   onNavigate: (path: string) => void;
@@ -137,6 +138,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<DocumentRow | null>(null);
 
   const activeFilterCount =
     (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
@@ -232,6 +234,20 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
         </button>
       </div>
 
+      {/* Compact Status Distribution Strip */}
+      <div className="hc-ws-card" style={{ padding: '12px 16px' }}>
+        <SegmentedBar
+          ariaLabel="Document lifecycle distribution across 128 documents"
+          items={[
+            { key: 'completed', label: 'Completed', value: 102, color: '#38634E' },
+            { key: 'review', label: 'Needs review', value: 12, color: '#C7A15B' },
+            { key: 'approval', label: 'Awaiting approval', value: 8, color: '#A5C7A4' },
+            { key: 'processing', label: 'Processing', value: 4, color: '#668BA5' },
+            { key: 'exceptions', label: 'Exceptions', value: 2, color: '#B45D5D' },
+          ]}
+        />
+      </div>
+
       {/* Lifecycle Tabs */}
       <div className="hc-docs-tabs" role="tablist" aria-label="Document lifecycle">
         {LIFECYCLE_TABS.map((tab) => (
@@ -317,6 +333,32 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
         {renderFilterSelects()}
       </FilterSheet>
 
+      {/* Active filter chips */}
+      {(typeFilter !== 'all' || statusFilter !== 'all' || query.trim() !== '') && (
+        <div className="hc-chips-row">
+          {query.trim() && (
+            <FilterChip label={`Search: "${query.trim()}"`} onRemove={() => setQuery('')} />
+          )}
+          {typeFilter !== 'all' && (
+            <FilterChip label={`Type: ${typeFilter}`} onRemove={() => setTypeFilter('all')} />
+          )}
+          {statusFilter !== 'all' && (
+            <FilterChip label={`Status: ${statusFilter}`} onRemove={() => setStatusFilter('all')} />
+          )}
+          <button
+            type="button"
+            className="hc-ws-action-link"
+            onClick={() => {
+              setQuery('');
+              setTypeFilter('all');
+              setStatusFilter('all');
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
       {/* Documents Table (Desktop) + Mobile Record Cards */}
       <div className="hc-ws-card">
         <div className="hc-table-wrap hc-desktop-table">
@@ -390,10 +432,10 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
                             role="menuitem"
                             onClick={() => {
                               setOpenMenu(null);
-                              onNavigate('/workspace/documents/review');
+                              setPreviewDoc(doc);
                             }}
                           >
-                            View details
+                            Quick preview
                           </button>
                           <button
                             type="button"
@@ -478,6 +520,58 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+      <DetailDrawer
+        open={previewDoc !== null}
+        onClose={() => setPreviewDoc(null)}
+        title={previewDoc?.id ?? ''}
+        subtitle={previewDoc?.filename}
+        footer={
+          <>
+            <button type="button" className="hc-rev-outline-btn" onClick={() => setPreviewDoc(null)}>
+              Close
+            </button>
+            <button
+              type="button"
+              className="hc-ws-primary-btn"
+              onClick={() => {
+                setPreviewDoc(null);
+                onNavigate('/workspace/documents/review');
+              }}
+            >
+              Open Review Studio →
+            </button>
+          </>
+        }
+      >
+        {previewDoc && (
+          <>
+            <div className="hc-dkv-grid">
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Vendor</div>
+                <div className="hc-dkv__v">{previewDoc.vendor ?? 'Processing…'}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Amount</div>
+                <div className="hc-dkv__v">{previewDoc.amount ?? '—'}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Document type</div>
+                <div className="hc-dkv__v">{previewDoc.type ?? 'Pending'}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Status</div>
+                <div className="hc-dkv__v" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span className={`hc-ws-dot hc-ws-dot--${previewDoc.dot}`} />
+                  {previewDoc.status}
+                </div>
+              </div>
+            </div>
+            <div style={{ fontSize: 12.5, color: '#626b65', lineHeight: 1.5 }}>
+              Last updated {previewDoc.updated}. Open Review Studio to inspect extracted fields, resolve validation checks, or compare revisions.
+            </div>
+          </>
+        )}
+      </DetailDrawer>
     </WorkspaceLayout>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { ActivityTimeline, ConfirmDialog, PipelineStepper } from '../shared/InteractiveUI';
 
 interface ApprovalsPageProps {
   onNavigate: (path: string) => void;
@@ -118,6 +119,8 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
   const [tab, setTab] = useState<'Pending' | 'Approved' | 'Returned'>('Pending');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string>('INV-2026-003');
+  const [confirmAction, setConfirmAction] = useState<'approve' | 'return' | null>(null);
+  const [returnReason, setReturnReason] = useState('');
   const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -329,6 +332,23 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="hc-appr-section">
+            <h3 className="hc-appr-section__title" style={{ marginBottom: 10 }}>
+              Workflow stage
+            </h3>
+            <PipelineStepper
+              ariaLabel="Document approval pipeline"
+              steps={[
+                { label: 'Extracted', state: 'done' },
+                { label: 'Validated', state: 'done' },
+                { label: 'Reviewed', state: 'done' },
+                { label: 'Awaiting approval', state: 'current' },
+                { label: 'Authorized', state: 'pending' },
+                { label: 'Delivered', state: 'pending' },
+              ]}
+            />
+          </div>
+
+          <div className="hc-appr-section">
             <h3 className="hc-appr-section__title">Authorization details</h3>
             <div className="hc-appr-auth-grid">
               <div>
@@ -381,24 +401,48 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
+          <div className="hc-appr-section">
+            <h3 className="hc-appr-section__title" style={{ marginBottom: 10 }}>
+              Approval activity
+            </h3>
+            <ActivityTimeline
+              ariaLabel="Approval request history"
+              events={[
+                {
+                  id: 'req',
+                  title: 'Approval requested',
+                  meta: `Submitted by ${current.reviewedBy} · ${current.revision}`,
+                  timestamp: current.time,
+                  tone: 'amber',
+                },
+                {
+                  id: 'val',
+                  title: 'Required validation checks passed',
+                  meta: 'Arithmetic, GST, duplicate check, and mappings',
+                  timestamp: 'Prior to submission',
+                  tone: 'green',
+                },
+              ]}
+            />
+          </div>
+
           <div className="hc-appr-footer">
             <div className="hc-appr-req-time">Requested {current.time}</div>
             <div className="hc-appr-actions">
               <button
                 type="button"
                 className="hc-rev-outline-btn"
-                onClick={() =>
-                  setNotice('Return-for-review backend is not connected in this preview.')
-                }
+                onClick={() => {
+                  setReturnReason('');
+                  setConfirmAction('return');
+                }}
               >
                 Return for review
               </button>
               <button
                 type="button"
                 className="hc-ws-primary-btn"
-                onClick={() =>
-                  setNotice('Approval backend is not connected in this preview.')
-                }
+                onClick={() => setConfirmAction('approve')}
               >
                 Approve document →
               </button>
@@ -406,6 +450,49 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ onNavigate }) => {
           </div>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirmAction === 'approve'}
+        title={`Authorize ${current.id}?`}
+        description={`This approves ${current.revision} for delivery to ${current.destFull}. Delivery is tracked separately after authorization.`}
+        confirmLabel="Confirm approval"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          setConfirmAction(null);
+          setNotice(
+            'Approval backend is not connected in this preview. No financial authorization was recorded.'
+          );
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmAction === 'return'}
+        title={`Return ${current.id} for review`}
+        description="Provide a reason so the reviewer knows what must be corrected before resubmission."
+        confirmLabel="Return document"
+        tone="danger"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          setConfirmAction(null);
+          setNotice(
+            returnReason.trim()
+              ? 'Return-for-review backend is not connected in this preview.'
+              : 'Please enter a reason before returning a document in production.'
+          );
+        }}
+      >
+        <label className="hc-rev-field">
+          <span>Reason for return</span>
+          <textarea
+            className="hc-rev-input"
+            rows={3}
+            style={{ height: 'auto', padding: '8px 10px', resize: 'vertical' }}
+            placeholder="Describe the discrepancy or missing mapping..."
+            value={returnReason}
+            onChange={(e) => setReturnReason(e.target.value)}
+          />
+        </label>
+      </ConfirmDialog>
     </WorkspaceLayout>
   );
 };

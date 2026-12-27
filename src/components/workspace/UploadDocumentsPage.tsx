@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { PipelineStepper } from '../shared/InteractiveUI';
 
 interface UploadDocumentsPageProps {
   onNavigate: (path: string) => void;
@@ -282,6 +283,27 @@ export const UploadDocumentsPage: React.FC<UploadDocumentsPageProps> = ({
           Document types are detected automatically. Nothing is posted without
           human approval.
         </p>
+
+        <div className="hc-ws-card hc-ws-card__pad" style={{ marginTop: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 13, fontWeight: 500, color: '#252a27' }}>
+              Processing workflow
+            </span>
+            <span style={{ fontSize: 11.5, color: '#69736f' }}>
+              {validFiles.length} ready · {files.length - validFiles.length} invalid · {files.length} total
+            </span>
+          </div>
+          <PipelineStepper
+            ariaLabel="Document upload and processing stages"
+            steps={[
+              { label: 'Select files', state: validFiles.length > 0 ? 'done' : 'current' },
+              { label: 'Upload received', state: validFiles.length > 0 ? 'current' : 'pending' },
+              { label: 'Extraction', state: 'pending' },
+              { label: 'Validation', state: 'pending' },
+              { label: 'Ready for review', state: 'pending' },
+            ]}
+          />
+        </div>
       </section>
 
       {submitNotice && (

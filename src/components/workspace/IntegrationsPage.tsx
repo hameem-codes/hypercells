@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { DetailDrawer, Toast } from '../shared/InteractiveUI';
 
 interface IntegrationsPageProps {
   onNavigate: (path: string) => void;
@@ -9,6 +10,19 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
   onNavigate,
 }) => {
   const [notice, setNotice] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [apiDrawer, setApiDrawer] = useState<'api' | 'mcp' | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const handleTestConnection = () => {
+    setTesting(true);
+    setTimeout(() => {
+      setTesting(false);
+      setNotice(
+        'Connection test requires a live Tally connector backend. No financial transaction was created.'
+      );
+    }, 350);
+  };
 
   return (
     <WorkspaceLayout
@@ -80,11 +94,10 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
             <button
               type="button"
               className="hc-rev-outline-btn"
-              onClick={() =>
-                setNotice('Tally configuration requires a connected backend.')
-              }
+              disabled={testing}
+              onClick={handleTestConnection}
             >
-              Configure →
+              {testing ? 'Testing…' : 'Test connection'}
             </button>
           </div>
 
@@ -152,9 +165,7 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
             <button
               type="button"
               className="hc-ws-primary-btn"
-              onClick={() =>
-                setNotice('MCP setup requires a connected backend environment.')
-              }
+              onClick={() => setApiDrawer('mcp')}
             >
               Set up MCP
             </button>
@@ -179,9 +190,7 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
             <button
               type="button"
               className="hc-rev-outline-btn"
-              onClick={() =>
-                setNotice('API details require a connected backend environment.')
-              }
+              onClick={() => setApiDrawer('api')}
             >
               View details →
             </button>
@@ -210,6 +219,47 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
           View audit logs ↗
         </button>
       </div>
+      <DetailDrawer
+        open={apiDrawer !== null}
+        onClose={() => setApiDrawer(null)}
+        title={apiDrawer === 'mcp' ? 'Model Context Protocol (MCP)' : 'REST API (v1)'}
+        subtitle="Developer access · Preview configuration"
+        footer={
+          <button type="button" className="hc-rev-outline-btn" onClick={() => setApiDrawer(null)}>
+            Close
+          </button>
+        }
+      >
+        <div className="hc-dkv">
+          <div className="hc-dkv__k">Transport / Stack</div>
+          <div className="hc-dkv__v">
+            {apiDrawer === 'mcp' ? 'Python MCP SDK · Local transport' : 'FastAPI · Version 1'}
+          </div>
+        </div>
+        <div className="hc-dkv">
+          <div className="hc-dkv__k">Status</div>
+          <div className="hc-dkv__v">
+            {apiDrawer === 'mcp' ? 'Not configured' : 'Available when backend connected'}
+          </div>
+        </div>
+        <div style={{ fontSize: 12.5, color: '#626b65', lineHeight: 1.5 }}>
+          All programmatic access respects document validation, human approval, and workspace isolation. No fake API keys are generated in preview mode.
+        </div>
+        <button
+          type="button"
+          className="hc-rev-outline-btn"
+          onClick={() => {
+            navigator.clipboard?.writeText(
+              apiDrawer === 'mcp' ? 'mcp://local/hypercells' : 'https://api.example.invalid/v1'
+            );
+            setToast('Reference placeholder copied (not a live credential).');
+            setTimeout(() => setToast(null), 2600);
+          }}
+        >
+          Copy reference placeholder
+        </button>
+      </DetailDrawer>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </WorkspaceLayout>
   );
 };

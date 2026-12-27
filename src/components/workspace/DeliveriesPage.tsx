@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { FilterSheet } from './FilterSheet';
+import {
+  ActivityTimeline,
+  DetailDrawer,
+  MiniBarChart,
+  SegmentedBar,
+} from '../shared/InteractiveUI';
 
 interface DeliveriesPageProps {
   onNavigate: (path: string) => void;
@@ -124,6 +130,7 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
   const [destFilter, setDestFilter] = useState('all');
   const [notice, setNotice] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [selectedDelivery, setSelectedDelivery] = useState<DeliveryRow | null>(null);
 
   const filtered = useMemo(() => {
     return DELIVERIES.filter((d) => {
@@ -238,6 +245,57 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
         </div>
       )}
 
+      {/* Delivery Activity & Status Distribution (Illustrative Preview) */}
+      <div className="hc-mini-charts-row">
+        <section className="hc-chart-card" aria-label="Delivery activity chart">
+          <div className="hc-chart-card__head">
+            <h2 className="hc-chart-card__title">
+              Delivery activity <span className="hc-chart-card__sub">(preview, last 7 days)</span>
+            </h2>
+          </div>
+          <MiniBarChart
+            ariaLabel="Stacked bar chart of illustrative daily delivery attempts"
+            series={[
+              { key: 'delivered', label: 'Delivered', color: '#38634E' },
+              { key: 'reconcile', label: 'Reconcile', color: '#C7A15B' },
+              { key: 'failed', label: 'Failed', color: '#B45D5D' },
+            ]}
+            data={[
+              { label: 'Dec 20', values: { delivered: 12, reconcile: 0, failed: 0 } },
+              { label: 'Dec 21', values: { delivered: 15, reconcile: 1, failed: 0 } },
+              { label: 'Dec 22', values: { delivered: 11, reconcile: 0, failed: 1 } },
+              { label: 'Dec 23', values: { delivered: 14, reconcile: 0, failed: 0 } },
+              { label: 'Dec 24', values: { delivered: 16, reconcile: 0, failed: 0 } },
+              { label: 'Dec 25', values: { delivered: 13, reconcile: 0, failed: 0 } },
+              { label: 'Dec 26', values: { delivered: 15, reconcile: 1, failed: 0 } },
+            ]}
+          />
+        </section>
+
+        <section className="hc-chart-card" aria-label="Delivery status distribution">
+          <div className="hc-chart-card__head">
+            <h2 className="hc-chart-card__title">
+              Status distribution <span className="hc-chart-card__sub">(102 deliveries)</span>
+            </h2>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, justifyContent: 'center', flex: 1 }}>
+            <SegmentedBar
+              height={12}
+              ariaLabel="Delivery status distribution: 96 delivered, 3 pending, 2 reconciliation required, 1 failed"
+              items={[
+                { key: 'delivered', label: 'Delivered', value: 96, color: '#38634E' },
+                { key: 'pending', label: 'Pending', value: 3, color: '#A3ADA5' },
+                { key: 'reconciliation', label: 'Reconciliation required', value: 2, color: '#C7A15B' },
+                { key: 'failed', label: 'Failed', value: 1, color: '#B45D5D' },
+              ]}
+            />
+            <p style={{ margin: 0, fontSize: 12, color: '#626b65', lineHeight: 1.5 }}>
+              Uncertain Tally outcomes must be reconciled before retrying to prevent duplicate vouchers.
+            </p>
+          </div>
+        </section>
+      </div>
+
       {/* Tabs */}
       <div className="hc-docs-tabs" role="tablist" aria-label="Delivery status">
         {TABS.map((t) => (
@@ -342,11 +400,7 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
                       <button
                         type="button"
                         className="hc-ws-action-link"
-                        onClick={() =>
-                          setNotice(
-                            `${d.action} for ${d.id} requires a connected deliveries backend.`
-                          )
-                        }
+                        onClick={() => setSelectedDelivery(d)}
                       >
                         {d.action}
                       </button>
@@ -421,6 +475,75 @@ export const DeliveriesPage: React.FC<DeliveriesPageProps> = ({
           </div>
         </div>
       </div>
+      <DetailDrawer
+        open={selectedDelivery !== null}
+        onClose={() => setSelectedDelivery(null)}
+        title={selectedDelivery?.id ?? ''}
+        subtitle={
+          selectedDelivery
+            ? `${selectedDelivery.vendor} · ${selectedDelivery.destination}`
+            : undefined
+        }
+        footer={
+          <button
+            type="button"
+            className="hc-rev-outline-btn"
+            onClick={() => setSelectedDelivery(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {selectedDelivery && (
+          <>
+            <div className="hc-dkv-grid">
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Amount</div>
+                <div className="hc-dkv__v">{selectedDelivery.amount}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Status</div>
+                <div className="hc-dkv__v">{selectedDelivery.status}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Reference</div>
+                <div className="hc-dkv__v">{selectedDelivery.reference}</div>
+              </div>
+              <div className="hc-dkv">
+                <div className="hc-dkv__k">Last attempt</div>
+                <div className="hc-dkv__v">{selectedDelivery.lastAttempt}</div>
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: '#252a27', marginBottom: 10 }}>
+                Delivery timeline
+              </div>
+              <ActivityTimeline
+                ariaLabel="Delivery event timeline"
+                events={[
+                  {
+                    id: 'auth',
+                    title: 'Delivery authorized',
+                    meta: `Destination: ${selectedDelivery.destination}`,
+                    timestamp: 'Recorded',
+                    tone: 'green',
+                  },
+                  {
+                    id: 'outcome',
+                    title: selectedDelivery.status,
+                    meta:
+                      selectedDelivery.status === 'Reconciliation required'
+                        ? 'Destination outcome unconfirmed — reconcile before retry'
+                        : `Reference: ${selectedDelivery.reference}`,
+                    timestamp: selectedDelivery.lastAttempt,
+                    tone: selectedDelivery.dot,
+                  },
+                ]}
+              />
+            </div>
+          </>
+        )}
+      </DetailDrawer>
     </WorkspaceLayout>
   );
 };

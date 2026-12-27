@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { MiniLineChart } from '../shared/InteractiveUI';
 
 interface EvaluationLabPageProps {
   onNavigate: (path: string) => void;
@@ -154,6 +155,25 @@ export const EvaluationLabPage: React.FC<EvaluationLabPageProps> = ({
               <span className="hc-dash-metric__value">4.2 s</span>
               <span className="hc-dash-metric__sub">P95: 8.6 s</span>
             </div>
+          </section>
+
+          {/* Historical Accuracy Trend (comparable runs noted explicitly) */}
+          <section className="hc-chart-card" aria-label="Historical benchmark accuracy">
+            <div className="hc-chart-card__head">
+              <h2 className="hc-chart-card__title">
+                Field accuracy trend <span className="hc-chart-card__sub">(illustrative runs · note dataset version)</span>
+              </h2>
+            </div>
+            <MiniLineChart
+              ariaLabel="Line chart of illustrative field accuracy across recent benchmark runs"
+              min={90}
+              max={100}
+              points={[
+                { label: 'RUN-012 (v1.1)', value: 92.1, sublabel: 'Dataset v1.1 · 80 docs (not directly comparable to v1.2)' },
+                { label: 'RUN-013 (v1.2)', value: 94.8, sublabel: 'Dataset v1.2 · 100 docs' },
+                { label: 'RUN-014 (v1.2)', value: 96.4, sublabel: 'Dataset v1.2 · 100 docs (+1.6 pts vs RUN-013)' },
+              ]}
+            />
           </section>
 
           {/* Bars + Failure Breakdown */}

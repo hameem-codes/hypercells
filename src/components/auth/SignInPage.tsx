@@ -26,6 +26,7 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -99,6 +100,8 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               placeholder="••••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onKeyUp={(e) => setCapsLock(e.getModifierState?.('CapsLock') ?? false)}
+              onBlur={() => setCapsLock(false)}
               required
             />
             <button
@@ -110,6 +113,11 @@ export const SignInPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               <EyeIcon open={showPassword} />
             </button>
           </div>
+          {capsLock && (
+            <div className="hc-caps-warn" role="status">
+              Caps Lock is on.
+            </div>
+          )}
         </div>
 
         <div className="hc-auth__forgot-row">

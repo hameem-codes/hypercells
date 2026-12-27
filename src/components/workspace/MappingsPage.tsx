@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { FilterSheet } from './FilterSheet';
+import { SegmentedBar } from '../shared/InteractiveUI';
 
 interface MappingsPageProps {
   onNavigate: (path: string) => void;
@@ -197,6 +198,18 @@ export const MappingsPage: React.FC<MappingsPageProps> = ({ onNavigate }) => {
           {notice}
         </div>
       )}
+
+      {/* Mapping Coverage Summary */}
+      <div className="hc-ws-card" style={{ padding: '12px 16px' }}>
+        <SegmentedBar
+          height={8}
+          ariaLabel="Mapping coverage across 110 preview records"
+          items={[
+            { key: 'vendor', label: 'Vendor mappings', value: 42, color: '#38634E' },
+            { key: 'stock', label: 'Stock item mappings', value: 68, color: '#A5C7A4' },
+          ]}
+        />
+      </div>
 
       {/* Tabs */}
       <div className="hc-docs-tabs" role="tablist" aria-label="Mapping types">
