@@ -168,6 +168,10 @@ All endpoints require authentication (`401` otherwise), derive company scope fro
 
 ---
 
-## 9. Not Implemented Yet (Phases 1.10–1.11)
+## 9. Integrations, Settings, Account & Evaluation Endpoints (Phase 1.10)
 
-No endpoints exist yet for remaining workspace settings mutations, team invitations, evaluation benchmarking, Tally/MCP integration, or stock-item mappings.
+- `GET /api/v1/integrations` — live backend capability status (`csv_export`, `rest_api`, `extraction_provider`, `validation_engine`, `approvals`, `learned_mappings`, `tally`, `mcp`).
+- `PATCH /api/v1/workspace/settings` — admin-only CSRF-protected update of `company_name`, `timezone`, `date_format`, `currency` (`INR` only). Records `settings.updated` audit event only when values change.
+- `GET /api/v1/workspace/members` — company-scoped member list (no password hashes or fake members).
+- `GET /api/v1/evaluation/dataset` — read-only summary of `backend/demo/manifest.json` with AI benchmark metrics explicitly `null`.
+- `POST /api/v1/evaluation/verify` — read-only deterministic verification of sample SHA-256 hashes, discrepancy preservation, combined ground-truth total (`2269000` paise), and unknown-document handling. Creates zero operational financial records.

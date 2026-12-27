@@ -15,8 +15,11 @@ import type {
   DocumentListParams,
   DocumentListResponse,
   DocumentMappingSuggestionResponse,
+  EvaluationDatasetResponse,
+  EvaluationVerifyResponse,
   ExportBatchResponse,
   HealthResponse,
+  IntegrationsListResponse,
   LoginRequest,
   LogoutResponse,
   MappingConfirmationResponse,
@@ -27,8 +30,10 @@ import type {
   ReadinessResponse,
   RevisionHistoryItemResponse,
   SaveRevisionRequest,
+  UpdateWorkspaceSettingsPayload,
   UploadBatchResponse,
   ValidateDocumentResponse,
+  WorkspaceMembersResponse,
   WorkspaceSettingsResponse,
   WorkspaceSummaryResponse,
 } from './types';
@@ -156,6 +161,26 @@ export function createApiClient(config: ApiClientConfig = {}) {
       request<WorkspaceSummaryResponse>('/workspace/summary', { signal }),
     getWorkspaceSettings: (signal?: AbortSignal) =>
       request<WorkspaceSettingsResponse>('/workspace/settings', { signal }),
+    updateWorkspaceSettings: (
+      payload: UpdateWorkspaceSettingsPayload,
+      signal?: AbortSignal
+    ) =>
+      request<WorkspaceSettingsResponse>('/workspace/settings', {
+        method: 'PATCH',
+        body: payload,
+        signal,
+      }),
+    getWorkspaceMembers: (signal?: AbortSignal) =>
+      request<WorkspaceMembersResponse>('/workspace/members', { signal }),
+    getIntegrations: (signal?: AbortSignal) =>
+      request<IntegrationsListResponse>('/integrations', { signal }),
+    getEvaluationDataset: (signal?: AbortSignal) =>
+      request<EvaluationDatasetResponse>('/evaluation/dataset', { signal }),
+    runEvaluationVerify: (signal?: AbortSignal) =>
+      request<EvaluationVerifyResponse>('/evaluation/verify', {
+        method: 'POST',
+        signal,
+      }),
     getDocuments: (params: DocumentListParams = {}, signal?: AbortSignal) => {
       const qs = new URLSearchParams();
       if (params.search?.trim()) qs.set('search', params.search.trim());

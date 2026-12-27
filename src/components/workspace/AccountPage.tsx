@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { WorkspaceLayout } from './WorkspaceLayout';
+import { ApiClientError, apiClient } from '../../lib/api/client';
+import type { WorkspaceMembersResponse } from '../../lib/api/types';
 import { useAuth } from '../../lib/auth/AuthContext';
 import { formatRoleLabel, getInitials } from '../../lib/auth/helpers';
 
@@ -11,13 +13,38 @@ const PERSONAL_NAV = ['My profile', 'Security', 'Active sessions'];
 const ACCESS_NAV = ['Team members', 'Roles & permissions', 'Invitations'];
 
 export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
-  const { user, company } = useAuth();
+  const { user, company, handleUnauthorized } = useAuth();
   const [section, setSection] = useState('Team members');
+  const [membersData, setMembersData] = useState<WorkspaceMembersResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    apiClient
+      .getWorkspaceMembers(controller.signal)
+      .then((res) => setMembersData(res))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof ApiClientError && err.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Unable to load workspace members.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [handleUnauthorized]);
 
   const roleLabel = user ? formatRoleLabel(user.role) : '—';
   const userName = user?.name ?? '—';
   const userEmail = user?.email ?? '—';
-  const companyName = company?.name ?? '—';
+  const companyName = membersData?.company_name ?? company?.name ?? '—';
+  const members = membersData?.items ?? [];
 
   return (
     <WorkspaceLayout
@@ -94,8 +121,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
                   <div className="hc-upload-company__label">Current workspace</div>
                   <div className="hc-upload-company__name">{companyName}</div>
                 </div>
-                <span className="hc-appr-count">1 active member · 0 pending invitations</span>
+                <span className="hc-appr-count">
+                  {loading
+                    ? 'Loading…'
+                    : `${membersData?.total ?? members.length} active member(s) · ${
+                        membersData?.pending_invitations ?? 0
+                      } pending invitations`}
+                </span>
               </section>
+
+              {error && (
+                <div className="hc-upload-error-banner" role="alert">
+                  {error}
+                </div>
+              )}
 
               <div className="hc-ws-card">
                 <div className="hc-table-wrap">
@@ -109,33 +148,58 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>
-                          <span className="hc-ws-status" style={{ gap: 10 }}>
-                            <span
-                              className="hc-audit-avatar"
-                              style={{ width: 28, height: 28, fontSize: 10.5 }}
-                              aria-hidden="true"
-                            >
-                              {getInitials(userName)}
-                            </span>
-                            <span>
-                              <div className="hc-docs-id">
-                                {userName} <span className="hc-appr-count">(You)</span>
-                              </div>
-                              <div className="hc-docs-filename">{userEmail}</div>
-                            </span>
-                          </span>
-                        </td>
-                        <td className="hc-ws-table__vendor">{roleLabel}</td>
-                        <td>
-                          <span className="hc-ws-status">
-                            <span className="hc-ws-dot hc-ws-dot--green" />
-                            <span>Active</span>
-                          </span>
-                        </td>
-                        <td className="hc-ws-table__time">Current session</td>
-                      </tr>
+                      {loading ? (
+                        <tr>
+                          <td colSpan={4} className="hc-docs-empty">
+                            Loading members…
+                          </td>
+                        </tr>
+                      ) : members.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="hc-docs-empty">
+                            No members found.
+                          </td>
+                        </tr>
+                      ) : (
+                        members.map((m) => (
+                          <tr key={m.id}>
+                            <td>
+                              <span className="hc-ws-status" style={{ gap: 10 }}>
+                                <span
+                                  className="hc-audit-avatar"
+                                  style={{ width: 28, height: 28, fontSize: 10.5 }}
+                                  aria-hidden="true"
+                                >
+                                  {getInitials(m.name)}
+                                </span>
+                                <span>
+                                  <div className="hc-docs-id">
+                                    {m.name}{' '}
+                                    {user?.id === m.id && (
+                                      <span className="hc-appr-count">(You)</span>
+                                    )}
+                                  </div>
+                                  <div className="hc-docs-filename">{m.email}</div>
+                                </span>
+                              </span>
+                            </td>
+                            <td className="hc-ws-table__vendor">{formatRoleLabel(m.role)}</td>
+                            <td>
+                              <span className="hc-ws-status">
+                                <span
+                                  className={`hc-ws-dot hc-ws-dot--${
+                                    m.is_active ? 'green' : 'neutral'
+                                  }`}
+                                />
+                                <span>{m.is_active ? 'Active' : 'Inactive'}</span>
+                              </span>
+                            </td>
+                            <td className="hc-ws-table__time">
+                              {user?.id === m.id ? 'Current session' : '—'}
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -149,6 +213,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
             <section className="hc-ws-card hc-set-card">
               <div className="hc-set-card__head">
                 <h2 className="hc-ws-card__title">My profile</h2>
+                <p className="hc-set-card__sub">
+                  Authenticated demonstration account (read-only profile in local prototype).
+                </p>
               </div>
               <div className="hc-set-row">
                 <div className="hc-set-row__label">Name</div>

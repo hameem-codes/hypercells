@@ -53,8 +53,8 @@ Set-Location backend
 
 All tests use isolated temporary SQLite databases and storage directories and never touch `backend/data/hypercells.db`.
 
-## Scope Notice (Phase 1.9)
+## Scope Notice (Phase 1.10)
 
-Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization, `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth, same-origin CSRF check, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation with Indian FY duplicate detection, revision-bound human approval workflow, idempotent CSV export generation & authenticated downloads, persistent human-confirmed vendor learned mappings, backend-driven dashboard analytics (`/workspace/dashboard`, shared `/workspace/summary`), and paginated/filtered append-only audit logs (`/audit-events`, `/audit-events/{id}`).
+Implemented: all 13 Phase 1 prototype workspace screens backed by FastAPI + SQLite — authentication, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation, revision-bound approval authorization, idempotent CSV exports & downloads, persistent human-confirmed vendor learned mappings, backend-driven dashboard analytics, paginated append-only audit logs, live integration capabilities (`/integrations`), persisted workspace settings (`PATCH /workspace/settings`), company-scoped member list (`/workspace/members`), and read-only deterministic dataset verification (`/evaluation/dataset`, `/evaluation/verify`).
 
-Settings mutations, team invitations, evaluation benchmarking, stock-item mappings, Tally posting, MCP, and real OCR/AI are **not** implemented yet.
+Tally posting, MCP, real OCR/AI extraction, stock-item mappings, XLSX export, and team invitations remain deferred to Phase 2.

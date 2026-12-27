@@ -637,3 +637,83 @@ export interface CollectionResponse<T> {
   items: T[];
   total: number;
 }
+
+export interface IntegrationItemResponse {
+  id: string;
+  name: string;
+  category: string;
+  status: string;
+  connection_status: string;
+  description: string;
+  available: boolean;
+  supported_operations: string[];
+  meta: string;
+  api_prefix?: string;
+  api_docs_url?: string | null;
+}
+
+export interface IntegrationsListResponse {
+  company_id: string;
+  company_name: string;
+  extraction_mode: string;
+  database_available: boolean;
+  storage_available: boolean;
+  integrations: IntegrationItemResponse[];
+  unavailable_capabilities: string[];
+}
+
+export interface WorkspaceMemberItem {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface WorkspaceMembersResponse {
+  company_id: string;
+  company_name: string;
+  items: WorkspaceMemberItem[];
+  total: number;
+  pending_invitations: number;
+}
+
+export interface UpdateWorkspaceSettingsPayload {
+  company_name?: string;
+  timezone?: string;
+  date_format?: string;
+  currency?: string;
+}
+
+export interface EvaluationDatasetResponse {
+  dataset_version: string;
+  extraction_mode: string;
+  total_samples: number;
+  invoice_count: number;
+  receipt_count: number;
+  pdf_count: number;
+  jpeg_count: number;
+  intentional_discrepancy_count: number;
+  ai_metrics: Record<string, number | null>;
+  note: string;
+}
+
+export interface EvaluationVerifyCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface EvaluationVerifyResponse {
+  verification_mode: string;
+  overall_result: 'passed' | 'failed';
+  started_at: string;
+  completed_at: string;
+  duration_ms: number;
+  passed_count: number;
+  failed_count: number;
+  checks: EvaluationVerifyCheck[];
+  ai_metrics: Record<string, number | null>;
+  note: string;
+}
