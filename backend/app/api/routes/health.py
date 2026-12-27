@@ -90,7 +90,7 @@ def meta(request: Request) -> MetaResponse:
             validation=True,
             approvals=True,
             csv_export=True,
-            learned_mappings=False,
+            learned_mappings=True,
             tally_integration=False,
             mcp_integration=False,
         ),

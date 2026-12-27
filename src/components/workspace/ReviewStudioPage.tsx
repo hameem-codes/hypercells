@@ -4,11 +4,17 @@ import { canRequestApproval } from '../../lib/approvals/helpers';
 import { ApiClientError, apiClient } from '../../lib/api/client';
 import type {
   DocumentDetailResponse,
+  DocumentMappingSuggestionResponse,
   RevisionHistoryItemResponse,
   SaveRevisionRequest,
   ValidationFindingResponse,
   ValidationSummaryResponse,
 } from '../../lib/api/types';
+import {
+  canConfirmMapping,
+  formatMappingStatus,
+  formatMatchMethod,
+} from '../../lib/mappings/helpers';
 import { useAuth } from '../../lib/auth/AuthContext';
 import {
   formatDocumentType,
@@ -160,6 +166,10 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   const [validationSummary, setValidationSummary] =
     useState<ValidationSummaryResponse | null>(null);
   const [findings, setFindings] = useState<ValidationFindingResponse[]>([]);
+  const [mappingSuggestion, setMappingSuggestion] =
+    useState<DocumentMappingSuggestionResponse | null>(null);
+  const [mappingLedgerInput, setMappingLedgerInput] = useState('');
+  const [mappingBusy, setMappingBusy] = useState(false);
 
   const [loading, setLoading] = useState(Boolean(documentId));
   const [error, setError] = useState<string | null>(null);
@@ -205,6 +215,30 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   useEffect(() => {
     void loadDocument();
   }, [loadDocument]);
+
+  useEffect(() => {
+    if (!doc) {
+      setMappingSuggestion(null);
+      return;
+    }
+    let active = true;
+    apiClient
+      .getDocumentMappingSuggestions(doc.id)
+      .then((res) => {
+        if (!active) return;
+        setMappingSuggestion(res);
+        setMappingLedgerInput(
+          res.confirmed_ledger_for_document ?? res.suggested_ledger ?? ''
+        );
+      })
+      .catch(() => {
+        if (!active) return;
+        setMappingSuggestion(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [doc?.id, doc?.current_revision]);
 
   const isDirty = useMemo(() => {
     if (!draft) return false;
@@ -1059,9 +1093,119 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
                   )}
 
                   {activeTab === 'mappings' && (
-                    <div className="hc-upload-info-banner">
-                      No learned mappings exist for {doc.revision?.supplier_name ?? 'this supplier'} yet.
-                      Mapping confirmation and reuse will be enabled in Phase 1.8.
+                    <div className="hc-rev-issues">
+                      <div className="hc-upload-info-banner">
+                        Supplier:{' '}
+                        <strong>
+                          {mappingSuggestion?.supplier_name ??
+                            doc.revision?.supplier_name ??
+                            'Unknown supplier'}
+                        </strong>
+                        {mappingSuggestion?.supplier_gstin
+                          ? ` · GSTIN: ${mappingSuggestion.supplier_gstin}`
+                          : ''}
+                        {mappingSuggestion?.is_synthetic_gstin
+                          ? ' (synthetic demo GSTIN)'
+                          : ''}
+                      </div>
+
+                      {!mappingSuggestion ? (
+                        <div className="hc-docs-empty">
+                          Loading vendor mapping suggestion…
+                        </div>
+                      ) : (
+                        <>
+                          <div className="hc-rev-warning">
+                            <div>
+                              <div className="hc-rev-warning__title">
+                                {formatMappingStatus(mappingSuggestion.mapping_status)}
+                              </div>
+                              <div className="hc-rev-warning__sub">
+                                {mappingSuggestion.match_label} ·{' '}
+                                {formatMatchMethod(mappingSuggestion.match_method)}
+                                {mappingSuggestion.usage_count > 0
+                                  ? ` · Used ${mappingSuggestion.usage_count} time(s)`
+                                  : ''}
+                              </div>
+                            </div>
+                          </div>
+
+                          <label className="hc-rev-field" style={{ marginTop: 10 }}>
+                            <span>Target accounting ledger (local label, not Tally-verified)</span>
+                            <input
+                              className="hc-rev-input"
+                              placeholder="e.g. Safety Supplies Purchases"
+                              value={mappingLedgerInput}
+                              onChange={(e) => setMappingLedgerInput(e.target.value)}
+                            />
+                          </label>
+
+                          <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                            <button
+                              type="button"
+                              className="hc-ws-primary-btn"
+                              disabled={
+                                mappingBusy ||
+                                !canConfirmMapping({
+                                  mappingStatus: mappingSuggestion.mapping_status,
+                                  ledgerInput: mappingLedgerInput,
+                                  isDirty,
+                                })
+                              }
+                              onClick={async () => {
+                                if (!doc) return;
+                                setMappingBusy(true);
+                                setNotice(null);
+                                try {
+                                  const res = await apiClient.confirmDocumentMapping(doc.id, {
+                                    expected_revision_number: doc.current_revision,
+                                    mapping_type: 'vendor',
+                                    target_ledger: mappingLedgerInput.trim(),
+                                    existing_mapping_id: mappingSuggestion.existing_mapping_id,
+                                  });
+                                  setMappingSuggestion(res.suggestion);
+                                  setMappingLedgerInput(
+                                    res.suggestion.confirmed_ledger_for_document ??
+                                      res.mapping.target_name
+                                  );
+                                  setNotice({
+                                    tone: 'info',
+                                    text: `Vendor mapping confirmed: "${res.mapping.target_name}" (usage count: ${res.mapping.usage_count}).`,
+                                  });
+                                  void refreshSummary();
+                                } catch (err) {
+                                  if (err instanceof ApiClientError && err.status === 401) {
+                                    handleUnauthorized();
+                                    return;
+                                  }
+                                  setNotice({
+                                    tone: 'error',
+                                    text:
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Unable to confirm mapping.',
+                                  });
+                                } finally {
+                                  setMappingBusy(false);
+                                }
+                              }}
+                            >
+                              {mappingBusy
+                                ? 'Confirming…'
+                                : mappingSuggestion.mapping_status === 'confirmed_for_document'
+                                ? 'Update confirmed mapping'
+                                : 'Confirm mapping'}
+                            </button>
+                            <button
+                              type="button"
+                              className="hc-rev-outline-btn"
+                              onClick={() => safeNavigate('/workspace/mappings')}
+                            >
+                              Manage mappings ↗
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>

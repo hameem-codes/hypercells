@@ -53,8 +53,8 @@ Set-Location backend
 
 All tests use isolated temporary SQLite databases and storage directories and never touch `backend/data/hypercells.db`.
 
-## Scope Notice (Phase 1.7)
+## Scope Notice (Phase 1.8)
 
-Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization (`DEMO_MODE=true` and `APP_ENV` in `{"development", "testing"}`), `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth (`/auth/login`, `/auth/me`, `/auth/logout`), same-origin CSRF check, `/workspace/summary`, `/workspace/settings`, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation with Indian FY duplicate detection, revision-bound human approval workflow, and idempotent CSV export generation, delivery records, ZIP packaging, and authenticated artifact downloads (`/deliveries/exports`, `/deliveries`, `/deliveries/{id}`, `/deliveries/{id}/retry`, `/exports/{export_id}/artifacts/{artifact_id}/download`).
+Implemented: system endpoints (`/health`, `/ready`, `/meta`), idempotent local demo workspace initialization, `scrypt` password hashing, persistent hashed `user_sessions`, `HttpOnly` cookie auth, same-origin CSRF check, document upload & deterministic mock extraction, immutable human revisions, deterministic financial validation with Indian FY duplicate detection, revision-bound human approval workflow, idempotent CSV export generation & authenticated downloads, and persistent human-confirmed vendor learned mappings (`/mappings`, `/mappings/{id}`, `/mappings/{id}/deactivate`, `/documents/{id}/mapping-suggestions`, `/documents/{id}/mapping-confirmations`).
 
-Learned mapping mutations, Tally posting, MCP, and real OCR/AI are **not** implemented yet. Excel (`hypercells_export.xlsx`) is deferred.
+Stock-item mappings, full dashboard analytics, Tally posting, MCP, and real OCR/AI are **not** implemented yet.

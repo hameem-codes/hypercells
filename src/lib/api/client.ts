@@ -12,11 +12,15 @@ import type {
   DocumentDetailResponse,
   DocumentListParams,
   DocumentListResponse,
+  DocumentMappingSuggestionResponse,
   ExportBatchResponse,
   HealthResponse,
   LoginRequest,
   LogoutResponse,
+  MappingConfirmationResponse,
   MappingListItem,
+  MappingListParams,
+  MappingListResponse,
   MetaResponse,
   ReadinessResponse,
   RevisionHistoryItemResponse,
@@ -289,8 +293,55 @@ export function createApiClient(config: ApiClientConfig = {}) {
       `${baseUrl}/exports/${encodeURIComponent(exportBatchId)}/artifacts/${encodeURIComponent(
         artifactId
       )}/download`,
-    getMappings: (signal?: AbortSignal) =>
-      request<CollectionResponse<MappingListItem>>('/mappings', { signal }),
+    getMappings: (params: MappingListParams = {}, signal?: AbortSignal) => {
+      const qs = new URLSearchParams();
+      if (params.search?.trim()) qs.set('search', params.search.trim());
+      if (params.mapping_type) qs.set('mapping_type', params.mapping_type);
+      if (typeof params.is_active === 'boolean') qs.set('is_active', String(params.is_active));
+      if (params.page) qs.set('page', String(params.page));
+      if (params.page_size) qs.set('page_size', String(params.page_size));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<MappingListResponse>(`/mappings${suffix}`, { signal });
+    },
+    updateMapping: (
+      mappingId: string,
+      payload: { expected_version: number; target_ledger: string },
+      signal?: AbortSignal
+    ) =>
+      request<MappingListItem>(`/mappings/${encodeURIComponent(mappingId)}`, {
+        method: 'PATCH',
+        body: payload,
+        signal,
+      }),
+    deactivateMapping: (
+      mappingId: string,
+      expectedVersion: number,
+      signal?: AbortSignal
+    ) =>
+      request<MappingListItem>(`/mappings/${encodeURIComponent(mappingId)}/deactivate`, {
+        method: 'POST',
+        body: { expected_version: expectedVersion },
+        signal,
+      }),
+    getDocumentMappingSuggestions: (documentId: string, signal?: AbortSignal) =>
+      request<DocumentMappingSuggestionResponse>(
+        `/documents/${encodeURIComponent(documentId)}/mapping-suggestions`,
+        { signal }
+      ),
+    confirmDocumentMapping: (
+      documentId: string,
+      payload: {
+        expected_revision_number: number;
+        mapping_type: 'vendor';
+        target_ledger: string;
+        existing_mapping_id?: string | null;
+      },
+      signal?: AbortSignal
+    ) =>
+      request<MappingConfirmationResponse>(
+        `/documents/${encodeURIComponent(documentId)}/mapping-confirmations`,
+        { method: 'POST', body: payload, signal }
+      ),
     getAuditEvents: (signal?: AbortSignal) =>
       request<CollectionResponse<AuditEventListItem>>('/audit-events', { signal }),
   };

@@ -81,7 +81,7 @@ Reports accurate environment, extraction mode, and actual feature availability. 
     "validation": false,
     "approvals": true,
     "csv_export": true,
-    "learned_mappings": false,
+    "learned_mappings": true,
     "tally_integration": false,
     "mcp_integration": false
   }
@@ -147,6 +147,19 @@ All endpoints require authentication (`401` otherwise), derive company scope fro
 
 ---
 
-## 7. Not Implemented Yet (Phases 1.8–1.11)
+## 7. Learned Mapping Endpoints (Phase 1.8)
 
-No endpoints exist yet for learned mapping creation/editing, Tally/MCP integration, settings mutation, or account/team management.
+All endpoints require authentication (`401` otherwise), derive company scope from the server-side session, and protect state-changing routes with `verify_same_origin`.
+
+- `GET /api/v1/mappings` — paginated company-scoped mappings with `search`, `mapping_type` (`vendor` | `stock_item`), `is_active`, `page`, `page_size`, and `counts`.
+- `GET /api/v1/mappings/{mapping_id}` — mapping detail including deduplicated `usages` history.
+- `PATCH /api/v1/mappings/{mapping_id}` — update `target_ledger` with optimistic concurrency (`expected_version`). Returns `409` on stale version.
+- `POST /api/v1/mappings/{mapping_id}/deactivate` — deactivate mapping with `expected_version` (preserves history; hides from future suggestions).
+- `GET /api/v1/documents/{document_id}/mapping-suggestions` — read-only deterministic vendor mapping suggestion for the current revision.
+- `POST /api/v1/documents/{document_id}/mapping-confirmations` — explicit human confirmation creating/updating a vendor mapping and recording deduplicated usage.
+
+---
+
+## 8. Not Implemented Yet (Phases 1.9–1.11)
+
+No endpoints exist yet for full dashboard analytics, Tally/MCP integration, stock-item mapping mutations, settings mutation, or account/team management.

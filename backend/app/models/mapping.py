@@ -9,6 +9,7 @@ from sqlalchemy import (
     Enum as SAEnum,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -58,7 +59,41 @@ class LearnedMapping(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     usage_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
+    # Phase 1.8 metadata
+    supplier_gstin: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source_document_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    source_revision_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=utc_now, onupdate=utc_now
     )
+
+
+class MappingUsage(Base):
+    """Deduplicated record of a human-confirmed mapping applied to a specific document."""
+
+    __tablename__ = "mapping_usages"
+    __table_args__ = (
+        UniqueConstraint(
+            "mapping_id",
+            "document_id",
+            name="uq_mapping_usages_mapping_document",
+        ),
+        Index("ix_mapping_usages_company_doc", "company_id", "document_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    company_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    mapping_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("learned_mappings.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    document_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    document_revision_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    applied_target_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    confirmed_by_user_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    confirmed_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)

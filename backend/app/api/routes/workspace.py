@@ -115,36 +115,6 @@ def workspace_settings(
     )
 
 
-@router.get("/mappings", response_model=CollectionResponse[MappingListItem])
-def list_mappings(
-    company: Company = Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> CollectionResponse[MappingListItem]:
-    rows = (
-        db.execute(
-            select(LearnedMapping)
-            .where(LearnedMapping.company_id == company.id)
-            .order_by(LearnedMapping.updated_at.desc())
-        )
-        .scalars()
-        .all()
-    )
-    items = [
-        MappingListItem(
-            id=row.id,
-            mapping_type=row.mapping_type.value,
-            extracted_source_name=row.extracted_source_name,
-            target_name=row.target_name,
-            confirmation_source=row.confirmation_source,
-            is_active=row.is_active,
-            usage_count=row.usage_count,
-            updated_at=row.updated_at,
-        )
-        for row in rows
-    ]
-    return CollectionResponse(items=items, total=len(items))
-
-
 @router.get("/audit-events", response_model=CollectionResponse[AuditEventListItem])
 def list_audit_events(
     company: Company = Depends(get_current_company),

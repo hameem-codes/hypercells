@@ -14,7 +14,7 @@ from app.models.enums import (
     ValidationSeverity,
 )
 from app.models.identity import Company, User, UserSession, WorkspaceSettings
-from app.models.mapping import LearnedMapping
+from app.models.mapping import LearnedMapping, MappingUsage
 
 __all__ = [
     "Approval",
@@ -34,6 +34,7 @@ __all__ = [
     "LearnedMapping",
     "LineItem",
     "MappingType",
+    "MappingUsage",
     "User",
     "UserSession",
     "ValidationOutcome",

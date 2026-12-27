@@ -207,10 +207,31 @@ def _migrate_phase17_columns(engine: Engine) -> None:
         )
 
 
+def _migrate_phase18_columns(engine: Engine) -> None:
+    """Safely and idempotently apply Phase 1.8 additive columns to `learned_mappings`."""
+    inspector = inspect(engine)
+    if "learned_mappings" not in inspector.get_table_names():
+        return
+
+    existing = {col["name"] for col in inspector.get_columns("learned_mappings")}
+    additions = [
+        ("supplier_gstin", "VARCHAR(32)"),
+        ("source_document_id", "VARCHAR(36)"),
+        ("source_revision_id", "VARCHAR(36)"),
+        ("last_used_at", "DATETIME"),
+        ("version", "INTEGER DEFAULT 1"),
+    ]
+    with engine.begin() as conn:
+        for col_name, col_type in additions:
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE learned_mappings ADD COLUMN {col_name} {col_type}"))
+
+
 def init_db(engine: Engine) -> None:
-    """Idempotently create missing tables and apply safe Phase 1.4–1.7 additive migrations."""
+    """Idempotently create missing tables and apply safe Phase 1.4–1.8 additive migrations."""
     Base.metadata.create_all(bind=engine)
     _migrate_phase14_columns(engine)
     _migrate_phase15_columns(engine)
     _migrate_phase16_columns(engine)
     _migrate_phase17_columns(engine)
+    _migrate_phase18_columns(engine)

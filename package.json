@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/dashboardData.test.mjs && node tests/authHelpers.test.mjs && node tests/documentHelpers.test.mjs && node tests/moneyHelpers.test.mjs && node tests/approvalHelpers.test.mjs && node tests/deliveryHelpers.test.mjs"
+    "test": "node tests/dashboardData.test.mjs && node tests/authHelpers.test.mjs && node tests/documentHelpers.test.mjs && node tests/moneyHelpers.test.mjs && node tests/approvalHelpers.test.mjs && node tests/deliveryHelpers.test.mjs && node tests/mappingHelpers.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

@@ -5,6 +5,7 @@ import { FilterChip, SegmentedBar } from '../shared/InteractiveUI';
 import { ApiClientError, apiClient } from '../../lib/api/client';
 import type { DocumentListItem } from '../../lib/api/types';
 import { useAuth } from '../../lib/auth/AuthContext';
+import { buildExportPayload, canExportDocument } from '../../lib/deliveries/helpers';
 import {
   formatDocumentType,
   formatLifecycleStatus,
@@ -19,8 +20,12 @@ interface DocumentsPageProps {
 type TabId = 'all' | 'processing' | 'needs_review' | 'validated' | 'approved' | 'failed';
 
 export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
-  const { handleUnauthorized } = useAuth();
+  const { handleUnauthorized, refreshSummary } = useAuth();
   const [docs, setDocs] = useState<DocumentListItem[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({ all: 0 });
   const [page, setPage] = useState(1);
@@ -272,11 +277,97 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
       )}
 
       {/* Documents Table */}
+      {(exportNotice || exportError) && (
+        <div
+          className={exportError ? 'hc-upload-error-banner' : 'hc-rev-warning'}
+          role={exportError ? 'alert' : 'status'}
+        >
+          <div>
+            <div className="hc-rev-warning__title">{exportError ?? exportNotice}</div>
+          </div>
+        </div>
+      )}
+
+      {selectedIds.length > 0 && (() => {
+        const selectedDocs = docs.filter((d) => selectedIds.includes(d.id));
+        const combinedPaise = selectedDocs.reduce(
+          (sum, d) => sum + (d.grand_total_paise ?? 0),
+          0
+        );
+        return (
+          <div
+            className="hc-upload-info-banner"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>
+              <strong>{selectedDocs.length}</strong> eligible document(s) selected · Combined value:{' '}
+              <strong>{formatPaiseINR(combinedPaise)}</strong>
+            </span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="hc-rev-outline-btn"
+                onClick={() => setSelectedIds([])}
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className="hc-ws-primary-btn"
+                disabled={exportBusy}
+                onClick={async () => {
+                  setExportBusy(true);
+                  setExportError(null);
+                  setExportNotice(null);
+                  try {
+                    const res = await apiClient.createExport(
+                      buildExportPayload(
+                        selectedDocs.map((d) => ({
+                          document_id: d.id,
+                          revision_number: d.current_revision,
+                        }))
+                      )
+                    );
+                    setSelectedIds([]);
+                    setExportNotice(
+                      res.reused_count > 0
+                        ? `CSV export reused (${res.reused_count} existing delivery record(s)).`
+                        : `CSV export generated for ${res.document_count} document(s).`
+                    );
+                    void refreshSummary();
+                    onNavigate('/workspace/deliveries');
+                  } catch (err) {
+                    if (err instanceof ApiClientError && err.status === 401) {
+                      handleUnauthorized();
+                      return;
+                    }
+                    setExportError(
+                      err instanceof Error ? err.message : 'Unable to export selected documents.'
+                    );
+                  } finally {
+                    setExportBusy(false);
+                  }
+                }}
+              >
+                {exportBusy ? 'Exporting…' : 'Export CSV →'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       <div className="hc-ws-card">
         <div className="hc-table-wrap hc-desktop-table">
           <table className="hc-ws-table hc-docs-table">
             <thead>
               <tr>
+                <th style={{ width: 32 }} aria-label="Select" />
                 <th>Document</th>
                 <th>Supplier</th>
                 <th>Type</th>
@@ -288,61 +379,80 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ onNavigate }) => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="hc-docs-empty">
+                  <td colSpan={7} className="hc-docs-empty">
                     Loading documents…
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={6} className="hc-docs-empty" role="alert">
+                  <td colSpan={7} className="hc-docs-empty" role="alert">
                     Unable to load documents: {error}
                   </td>
                 </tr>
               ) : docs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="hc-docs-empty">
+                  <td colSpan={7} className="hc-docs-empty">
                     No documents found in this workspace.
                   </td>
                 </tr>
               ) : (
-                docs.map((doc) => (
-                  <tr
-                    key={doc.id}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() =>
-                      onNavigate(`/workspace/documents/${encodeURIComponent(doc.id)}`)
-                    }
-                  >
-                    <td>
-                      <div className="hc-docs-id">{doc.document_ref}</div>
-                      <div className="hc-docs-filename">{doc.original_filename}</div>
-                    </td>
-                    <td className="hc-ws-table__vendor">
-                      {doc.supplier_name ?? '—'}
-                    </td>
-                    <td className="hc-ws-table__vendor">
-                      {formatDocumentType(doc.document_type)}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      {formatPaiseINR(doc.grand_total_paise)}
-                    </td>
-                    <td>
-                      <span className="hc-ws-status">
-                        <span
-                          className={`hc-ws-dot hc-ws-dot--${lifecycleStatusDot(
-                            doc.lifecycle_status
-                          )}`}
+                docs.map((doc) => {
+                  const exportable = canExportDocument(doc.lifecycle_status);
+                  const checked = selectedIds.includes(doc.id);
+                  return (
+                    <tr
+                      key={doc.id}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() =>
+                        onNavigate(`/workspace/documents/${encodeURIComponent(doc.id)}`)
+                      }
+                    >
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          disabled={!exportable}
+                          checked={checked}
+                          aria-label={`Select ${doc.document_ref} for CSV export`}
+                          onChange={(e) => {
+                            setSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev, doc.id]
+                                : prev.filter((id) => id !== doc.id)
+                            );
+                          }}
                         />
-                        <span>
-                          {formatLifecycleStatus(doc.lifecycle_status)}
+                      </td>
+                      <td>
+                        <div className="hc-docs-id">{doc.document_ref}</div>
+                        <div className="hc-docs-filename">{doc.original_filename}</div>
+                      </td>
+                      <td className="hc-ws-table__vendor">
+                        {doc.supplier_name ?? '—'}
+                      </td>
+                      <td className="hc-ws-table__vendor">
+                        {formatDocumentType(doc.document_type)}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        {formatPaiseINR(doc.grand_total_paise)}
+                      </td>
+                      <td>
+                        <span className="hc-ws-status">
+                          <span
+                            className={`hc-ws-dot hc-ws-dot--${lifecycleStatusDot(
+                              doc.lifecycle_status
+                            )}`}
+                          />
+                          <span>
+                            {formatLifecycleStatus(doc.lifecycle_status)}
+                          </span>
                         </span>
-                      </span>
-                    </td>
-                    <td className="hc-ws-table__time">
-                      {new Date(doc.created_at).toLocaleDateString('en-IN')}
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="hc-ws-table__time">
+                        {new Date(doc.created_at).toLocaleDateString('en-IN')}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

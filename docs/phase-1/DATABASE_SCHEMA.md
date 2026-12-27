@@ -84,9 +84,11 @@ All foreign keys use `ON DELETE RESTRICT` so cascading deletions cannot silently
 - `export_batches`: `id` (PK), `company_id`, `requested_by_user_id`, `destination`, `status`, `document_count`, `reused_count`, `created_at`, `completed_at`, `error_details`.
 - `export_artifacts`: `id` (PK), `export_batch_id` (FK → `export_batches.id`), `company_id`, `artifact_type`, `filename`, `content_type`, `storage_key` (unique), `sha256`, `size_bytes`, `record_count`, `created_at`.
 
-### 3.10 `learned_mappings` (`app/models/mapping.py`)
-- Columns: `id` (PK), `company_id`, `mapping_type`, `normalized_source_identity`, `extracted_source_name`, `target_name`, `confirmation_source`, `confirmed_by_user_id`, `is_active`, `usage_count`, `created_at`, `updated_at`.
+### 3.10 `learned_mappings` & `mapping_usages` (`app/models/mapping.py`, extended in Phase 1.8)
+- `learned_mappings`: `id` (PK), `company_id`, `mapping_type`, `normalized_source_identity`, `extracted_source_name`, `supplier_gstin` (nullable), `target_name`, `confirmation_source`, `confirmed_by_user_id`, `source_document_id` (nullable), `source_revision_id` (nullable), `is_active`, `usage_count`, `last_used_at` (nullable), `version` (default 1), `created_at`, `updated_at`.
+- Migration: idempotent `_migrate_phase18_columns(engine)` in `app/db/init_db.py`.
 - Constraints: `uq_learned_mappings_company_type_source`, `ck_learned_mappings_usage_count_non_negative`, composite FK `(confirmed_by_user_id, company_id)` → `users(id, company_id)`.
+- `mapping_usages`: `id` (PK), `company_id`, `mapping_id` (FK → `learned_mappings.id`), `document_id`, `document_revision_id`, `applied_target_name`, `confirmed_by_user_id`, `confirmed_at`. Unique constraint `uq_mapping_usages_mapping_document(mapping_id, document_id)` prevents duplicate usage inflation.
 
 ### 3.11 `audit_events` (`app/models/audit.py`)
 - Columns: `id` (PK), `company_id`, `actor_user_id` (nullable for system events), `action`, `entity_type`, `entity_id`, `outcome`, `event_metadata` (JSON), `created_at`.

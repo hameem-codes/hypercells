@@ -503,12 +503,61 @@ export interface DeliveryListParams {
 export interface MappingListItem {
   id: string;
   mapping_type: string;
+  normalized_source_identity: string;
   extracted_source_name: string;
+  supplier_gstin: string | null;
   target_name: string;
   confirmation_source: string;
+  confirmed_by_name: string | null;
+  source_document_id: string | null;
+  source_revision_id: string | null;
   is_active: boolean;
   usage_count: number;
+  last_used_at: string | null;
+  version: number;
+  created_at: string;
   updated_at: string;
+}
+
+export interface MappingListResponse {
+  items: MappingListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  counts: Record<string, number>;
+}
+
+export interface MappingListParams {
+  search?: string;
+  mapping_type?: 'vendor' | 'stock_item';
+  is_active?: boolean;
+  page?: number;
+  page_size?: number;
+}
+
+export interface DocumentMappingSuggestionResponse {
+  document_id: string;
+  document_revision_id: string;
+  revision_number: number;
+  supplier_name: string | null;
+  supplier_gstin: string | null;
+  normalized_source_identity: string | null;
+  mapping_status: 'no_mapping' | 'suggested' | 'confirmed_for_document' | 'identity_missing';
+  match_method: 'exact_gstin' | 'normalized_name' | 'none';
+  match_label: string;
+  existing_mapping_id: string | null;
+  suggested_ledger: string | null;
+  confirmed_ledger_for_document: string | null;
+  confirmation_required: boolean;
+  usage_count: number;
+  is_synthetic_gstin: boolean;
+}
+
+export interface MappingConfirmationResponse {
+  mapping: MappingListItem;
+  suggestion: DocumentMappingSuggestionResponse;
+  created_mapping: boolean;
+  recorded_new_usage: boolean;
 }
 
 export interface AuditEventListItem {
