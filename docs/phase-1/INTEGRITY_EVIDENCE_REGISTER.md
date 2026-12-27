@@ -18,3 +18,8 @@
 | Mappings | Deactivation, isolation, concurrent confirmation | `mapping_service.py` | `test_mappings_phase18.py::test_mapping_deactivation_company_isolation_and_concurrency` |
 | Dashboard | Empty, lifecycle, financials, audit & restart | `backend/app/services/dashboard_service.py` | `test_dashboard_audit_phase19.py::test_dashboard_empty_lifecycle_financials_audit_and_restart` |
 | Dashboard | Historical vs current exported & isolation | `dashboard_service.py` + `routes/audit.py` | `test_dashboard_audit_phase19.py::test_historical_vs_current_exported_and_company_isolation` |
+| Exports | Concurrent duplicate uploads | `ingestion.py` + DB unique `(company_id, file_sha256)` | `test_ingestion_phase14.py` |
+| Validation | Round-off & non-double-counted charges | `backend/app/services/validation/calculations.py` | Documented as `other_charges_paise` (separate round-off column deferred) |
+| Concurrency | Approval vs revision / validation / export races | Optimistic `expected_revision_number` + conditional atomic `UPDATE` | `test_approvals_phase16.py::test_concurrent_approval_requests_and_approve_vs_return`, `test_exports_phase17.py::test_concurrent_export_idempotency` |
+| Migration | Populated DB additive migration preservation | `backend/app/db/init_db.py::_migrate_phase14..18_columns` | Idempotent `ALTER TABLE` verified across populated temporary DBs in Phases 1.4–1.8 |
+| Recovery | Interrupted export cleanup | `export_service.py::create_csv_export` rollback & unlink | `test_exports_phase17.py::test_stale_approval_historical_export_isolation_and_failure_cleanup` |
