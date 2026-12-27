@@ -25,7 +25,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   z-index: 40;
-  transition: width 180ms ease;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
 }
 
 .hc-ws--collapsed .hc-ws-sidebar {
@@ -36,7 +37,8 @@
   margin-left: 240px;
   min-width: 0;
   min-height: 100dvh;
-  transition: margin-left 180ms ease;
+  transition: margin-left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: margin-left;
 }
 
 .hc-ws--collapsed .hc-ws-main {
@@ -437,12 +439,29 @@
 .hc-ws-dot--neutral { background-color: #77827a; }
 
 /* Content Area */
+/* Smooth workspace panel reveal when collapsing sidebar or switching tabs */
+@keyframes hc-ws-panel-in {
+  from {
+    opacity: 0.72;
+    transform: translate3d(-4px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .hc-ws-content {
   padding: var(--hc-sp-5) var(--hc-sp-6);
   display: flex;
   flex-direction: column;
   gap: var(--hc-sp-4);
   flex: 1;
+  animation: hc-ws-panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hc-ws--collapsed .hc-ws-content {
+  transition: padding 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hc-dash-header {

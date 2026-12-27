@@ -384,7 +384,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           </div>
         </header>
 
-        <main className="hc-ws-content">{children}</main>
+        <main key={activeNav} className="hc-ws-content">{children}</main>
       </div>
     </div>
   );
