@@ -265,6 +265,6 @@ def test_meta_distinguishes_mock_provider_readiness_from_workflow_features(demo_
         assert body["features"]["authentication"] is True
         assert body["features"]["document_upload"] is True
         assert body["features"]["mock_extraction"] is True
-        assert body["features"]["validation"] is False
+        assert body["features"]["validation"] is True
         assert body["features"]["approvals"] is False
         assert body["features"]["csv_export"] is False

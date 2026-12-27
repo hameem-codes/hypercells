@@ -95,7 +95,60 @@ def _migrate_phase14_columns(engine: Engine) -> None:
                     conn.execute(text("PRAGMA foreign_keys=ON"))
 
 
+def _migrate_phase15_columns(engine: Engine) -> None:
+    """Safely and idempotently apply Phase 1.5 additive schema updates."""
+    inspector = inspect(engine)
+    table_names = set(inspector.get_table_names())
+
+    specs: list[tuple[str, list[tuple[str, str]]]] = [
+        (
+            "document_revisions",
+            [
+                ("parent_revision_id", "VARCHAR(36)"),
+                ("revision_origin", "VARCHAR(32)"),
+                ("change_note", "TEXT"),
+            ],
+        ),
+        (
+            "line_items",
+            [
+                ("hsn_sac", "VARCHAR(32)"),
+                ("discount_paise", "BIGINT"),
+            ],
+        ),
+        (
+            "validation_results",
+            [
+                ("run_id", "VARCHAR(36)"),
+                ("ruleset_version", "VARCHAR(32)"),
+                ("expected_value", "VARCHAR(120)"),
+                ("actual_value", "VARCHAR(120)"),
+                ("difference_value", "VARCHAR(120)"),
+                ("blocking", "BOOLEAN"),
+                ("line_item_position", "INTEGER"),
+            ],
+        ),
+    ]
+
+    with engine.begin() as conn:
+        for table, additions in specs:
+            if table not in table_names:
+                continue
+            existing = {col["name"] for col in inspector.get_columns(table)}
+            for col_name, col_type in additions:
+                if col_name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_type}"))
+        if "validation_results" in table_names:
+            conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_validation_results_run_id "
+                    "ON validation_results (run_id)"
+                )
+            )
+
+
 def init_db(engine: Engine) -> None:
-    """Idempotently create missing tables and apply safe Phase 1.4 additive migrations."""
+    """Idempotently create missing tables and apply safe Phase 1.4/1.5 additive migrations."""
     Base.metadata.create_all(bind=engine)
     _migrate_phase14_columns(engine)
+    _migrate_phase15_columns(engine)

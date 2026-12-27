@@ -14,7 +14,10 @@ import type {
   MappingListItem,
   MetaResponse,
   ReadinessResponse,
+  RevisionHistoryItemResponse,
+  SaveRevisionRequest,
   UploadBatchResponse,
+  ValidateDocumentResponse,
   WorkspaceSettingsResponse,
   WorkspaceSummaryResponse,
 } from './types';
@@ -158,6 +161,31 @@ export function createApiClient(config: ApiClientConfig = {}) {
     },
     getDocumentDetail: (documentId: string, signal?: AbortSignal) =>
       request<DocumentDetailResponse>(`/documents/${encodeURIComponent(documentId)}`, { signal }),
+    saveDocumentRevision: (
+      documentId: string,
+      payload: SaveRevisionRequest,
+      signal?: AbortSignal
+    ) =>
+      request<DocumentDetailResponse>(`/documents/${encodeURIComponent(documentId)}/revisions`, {
+        method: 'POST',
+        body: payload,
+        signal,
+      }),
+    validateDocument: (
+      documentId: string,
+      expectedRevisionNumber: number,
+      signal?: AbortSignal
+    ) =>
+      request<ValidateDocumentResponse>(`/documents/${encodeURIComponent(documentId)}/validate`, {
+        method: 'POST',
+        body: { expected_revision_number: expectedRevisionNumber },
+        signal,
+      }),
+    getDocumentRevisions: (documentId: string, signal?: AbortSignal) =>
+      request<RevisionHistoryItemResponse[]>(
+        `/documents/${encodeURIComponent(documentId)}/revisions`,
+        { signal }
+      ),
     getDocumentContentUrl: (documentId: string) =>
       `${baseUrl}/documents/${encodeURIComponent(documentId)}/content`,
     uploadDocuments: (files: File[], signal?: AbortSignal) => {

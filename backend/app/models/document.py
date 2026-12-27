@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     Enum as SAEnum,
@@ -141,6 +142,11 @@ class DocumentRevision(Base):
     extraction_source: Mapped[str] = mapped_column(String(64), nullable=False, default="simulated")
     extraction_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
+    # Phase 1.5 revision provenance
+    parent_revision_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    revision_origin: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    change_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     created_by_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
 
@@ -180,10 +186,12 @@ class LineItem(Base):
     )
     line_position: Mapped[int] = mapped_column(Integer, nullable=False)
     description: Mapped[str] = mapped_column(String(500), nullable=False)
+    hsn_sac: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     quantity_scaled: Mapped[int] = mapped_column(BigInteger, nullable=False)
     unit: Mapped[str | None] = mapped_column(String(32), nullable=True)
     unit_price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    discount_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     taxable_amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     tax_rate_bps: Mapped[int | None] = mapped_column(Integer, nullable=True)
     cgst_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
@@ -216,6 +224,14 @@ class ValidationResult(Base):
     )
     message: Mapped[str] = mapped_column(Text, nullable=False)
     related_field: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # Phase 1.5 deterministic validation run metadata
+    run_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    ruleset_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    expected_value: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    actual_value: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    difference_value: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    blocking: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    line_item_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
 
     revision: Mapped["DocumentRevision"] = relationship(back_populates="validation_results")

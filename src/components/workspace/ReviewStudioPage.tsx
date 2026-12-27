@@ -1,247 +1,1134 @@
-import React, { useEffect, useState } from 'react';
-import { WorkspaceLayout } from './WorkspaceLayout';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { DetailDrawer } from '../shared/InteractiveUI';
 import { ApiClientError, apiClient } from '../../lib/api/client';
-import type { DocumentDetailResponse } from '../../lib/api/types';
+import type {
+  DocumentDetailResponse,
+  RevisionHistoryItemResponse,
+  SaveRevisionRequest,
+  ValidationFindingResponse,
+  ValidationSummaryResponse,
+} from '../../lib/api/types';
 import { useAuth } from '../../lib/auth/AuthContext';
 import {
   formatDocumentType,
   formatLifecycleStatus,
   formatPaiseINR,
-  formatScaledQty,
-  formatTaxRateBps,
   lifecycleStatusDot,
 } from '../../lib/documents/helpers';
+import {
+  bpsToPercentInput,
+  formatFindingAmount,
+  paiseToRupeesInput,
+  parsePercentToBps,
+  parseQtyToScaled,
+  parseRupeesToPaise,
+  scaledToQtyInput,
+} from '../../lib/documents/money';
 
 interface ReviewStudioPageProps {
   onNavigate: (path: string) => void;
   documentId?: string;
 }
 
-/**
- * Phase 1.4 read-only document detail view preparing the Review Studio route
- * (/workspace/documents/{document_id}). Editing, validation, and approval
- * actions are intentionally deferred to Phases 1.5–1.6.
- */
+type StudioTab = 'details' | 'line-items' | 'validation' | 'mappings';
+type MobilePane = 'document' | 'data';
+
+interface DraftLine {
+  key: string;
+  description: string;
+  hsn_sac: string;
+  quantity: string;
+  unit: string;
+  unit_price: string;
+  discount: string;
+  taxable_amount: string;
+  tax_rate: string;
+  cgst: string;
+  sgst: string;
+  igst: string;
+  line_total: string;
+}
+
+interface DraftState {
+  document_type: string;
+  supplier_name: string;
+  supplier_gstin: string;
+  supplier_state: string;
+  reference_number: string;
+  document_date: string;
+  place_of_supply: string;
+  currency: string;
+  taxable_amount: string;
+  cgst: string;
+  sgst: string;
+  igst: string;
+  other_charges: string;
+  grand_total: string;
+  line_items: DraftLine[];
+}
+
+const MINI_NAV = [
+  { id: 'dashboard', path: '/workspace/dashboard', label: 'Dashboard' },
+  { id: 'upload', path: '/workspace/upload', label: 'Upload' },
+  { id: 'documents', path: '/workspace/documents', label: 'Documents' },
+  { id: 'approvals', path: '/workspace/approvals', label: 'Approvals' },
+  { id: 'deliveries', path: '/workspace/deliveries', label: 'Deliveries' },
+];
+
+function detailToDraft(doc: DocumentDetailResponse): DraftState {
+  const rev = doc.revision;
+  return {
+    document_type: doc.document_type,
+    supplier_name: rev?.supplier_name ?? '',
+    supplier_gstin: rev?.supplier_gstin ?? '',
+    supplier_state: rev?.supplier_state ?? '',
+    reference_number: rev?.reference_number ?? '',
+    document_date: rev?.document_date ?? '',
+    place_of_supply: rev?.place_of_supply ?? '',
+    currency: rev?.currency ?? 'INR',
+    taxable_amount: paiseToRupeesInput(rev?.taxable_amount_paise),
+    cgst: paiseToRupeesInput(rev?.cgst_paise),
+    sgst: paiseToRupeesInput(rev?.sgst_paise),
+    igst: paiseToRupeesInput(rev?.igst_paise),
+    other_charges: paiseToRupeesInput(rev?.other_charges_paise),
+    grand_total: paiseToRupeesInput(rev?.grand_total_paise),
+    line_items: (rev?.line_items ?? []).map((li) => ({
+      key: li.id,
+      description: li.description,
+      hsn_sac: li.hsn_sac ?? '',
+      quantity: scaledToQtyInput(li.quantity_scaled),
+      unit: li.unit ?? '',
+      unit_price: paiseToRupeesInput(li.unit_price_paise),
+      discount: paiseToRupeesInput(li.discount_paise),
+      taxable_amount: paiseToRupeesInput(li.taxable_amount_paise),
+      tax_rate: bpsToPercentInput(li.tax_rate_bps),
+      cgst: paiseToRupeesInput(li.cgst_paise),
+      sgst: paiseToRupeesInput(li.sgst_paise),
+      igst: paiseToRupeesInput(li.igst_paise),
+      line_total: paiseToRupeesInput(li.line_total_paise),
+    })),
+  };
+}
+
+function buildSavePayload(
+  expectedRevisionNumber: number,
+  draft: DraftState
+): SaveRevisionRequest {
+  return {
+    expected_revision_number: expectedRevisionNumber,
+    document_type: draft.document_type,
+    supplier_name: draft.supplier_name.trim() || null,
+    supplier_gstin: draft.supplier_gstin.trim() || null,
+    supplier_state: draft.supplier_state.trim() || null,
+    reference_number: draft.reference_number.trim() || null,
+    document_date: draft.document_date.trim() || null,
+    place_of_supply: draft.place_of_supply.trim() || null,
+    currency: draft.currency.trim() || 'INR',
+    taxable_amount_paise: parseRupeesToPaise(draft.taxable_amount),
+    cgst_paise: parseRupeesToPaise(draft.cgst),
+    sgst_paise: parseRupeesToPaise(draft.sgst),
+    igst_paise: parseRupeesToPaise(draft.igst),
+    other_charges_paise: parseRupeesToPaise(draft.other_charges),
+    grand_total_paise: parseRupeesToPaise(draft.grand_total),
+    line_items: draft.line_items.map((li, idx) => ({
+      line_position: idx + 1,
+      description: li.description,
+      hsn_sac: li.hsn_sac.trim() || null,
+      quantity_scaled: parseQtyToScaled(li.quantity) ?? 0,
+      unit: li.unit.trim() || null,
+      unit_price_paise: parseRupeesToPaise(li.unit_price) ?? 0,
+      discount_paise: parseRupeesToPaise(li.discount),
+      taxable_amount_paise: parseRupeesToPaise(li.taxable_amount) ?? 0,
+      tax_rate_bps: parsePercentToBps(li.tax_rate),
+      cgst_paise: parseRupeesToPaise(li.cgst),
+      sgst_paise: parseRupeesToPaise(li.sgst),
+      igst_paise: parseRupeesToPaise(li.igst),
+      line_total_paise: parseRupeesToPaise(li.line_total) ?? 0,
+    })),
+  };
+}
+
 export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   onNavigate,
   documentId,
 }) => {
-  const { handleUnauthorized } = useAuth();
+  const { user, refreshSummary, handleUnauthorized } = useAuth();
   const [doc, setDoc] = useState<DocumentDetailResponse | null>(null);
+  const [draft, setDraft] = useState<DraftState | null>(null);
+  const [baselineJson, setBaselineJson] = useState<string>('');
+  const [validationSummary, setValidationSummary] =
+    useState<ValidationSummaryResponse | null>(null);
+  const [findings, setFindings] = useState<ValidationFindingResponse[]>([]);
+
   const [loading, setLoading] = useState(Boolean(documentId));
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<StudioTab>('details');
+  const [mobilePane, setMobilePane] = useState<MobilePane>('data');
+  const [zoom, setZoom] = useState(100);
+  const [saving, setSaving] = useState(false);
+  const [validating, setValidating] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyItems, setHistoryItems] = useState<RevisionHistoryItemResponse[]>([]);
 
-  useEffect(() => {
+  const loadDocument = useCallback(async () => {
     if (!documentId) {
       setDoc(null);
+      setDraft(null);
       setLoading(false);
-      setError(null);
       return;
     }
-
-    let active = true;
     setLoading(true);
     setError(null);
-    apiClient
-      .getDocumentDetail(documentId)
-      .then((res) => {
-        if (!active) return;
-        setDoc(res);
-      })
-      .catch((err) => {
-        if (!active) return;
-        if (err instanceof ApiClientError && err.status === 401) {
+    try {
+      const data = await apiClient.getDocumentDetail(documentId);
+      setDoc(data);
+      const nextDraft = detailToDraft(data);
+      setDraft(nextDraft);
+      setBaselineJson(JSON.stringify(nextDraft));
+      setValidationSummary(data.validation_summary);
+      setFindings(data.validation_findings ?? []);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Unable to load document.');
+    } finally {
+      setLoading(false);
+    }
+  }, [documentId, handleUnauthorized]);
+
+  useEffect(() => {
+    void loadDocument();
+  }, [loadDocument]);
+
+  const isDirty = useMemo(() => {
+    if (!draft) return false;
+    return JSON.stringify(draft) !== baselineJson;
+  }, [draft, baselineJson]);
+
+  // Warn before browser refresh/close if unsaved edits exist
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
+
+  const safeNavigate = (to: string) => {
+    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) {
+      return;
+    }
+    onNavigate(to);
+  };
+
+  const handleSave = async (): Promise<DocumentDetailResponse | null> => {
+    if (!doc || !draft || saving || !isDirty) return null;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const payload = buildSavePayload(doc.current_revision, draft);
+      const updated = await apiClient.saveDocumentRevision(doc.id, payload);
+      setDoc(updated);
+      const nextDraft = detailToDraft(updated);
+      setDraft(nextDraft);
+      setBaselineJson(JSON.stringify(nextDraft));
+      setValidationSummary(updated.validation_summary);
+      setFindings(updated.validation_findings ?? []);
+      setNotice({
+        tone: 'info',
+        text: `Saved revision ${updated.current_revision}. Run validation to verify updated values.`,
+      });
+      void refreshSummary();
+      return updated;
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          handleUnauthorized();
+          return null;
+        }
+        if (err.status === 409) {
+          setNotice({
+            tone: 'error',
+            text: `${err.message} Your local edits were preserved.`,
+          });
+          return null;
+        }
+        setNotice({ tone: 'error', text: err.message });
+      } else {
+        setNotice({
+          tone: 'error',
+          text: err instanceof Error ? err.message : 'Unable to save revision.',
+        });
+      }
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleValidate = async () => {
+    if (!doc || validating || saving) return;
+    if (isDirty) {
+      setNotice({
+        tone: 'error',
+        text: 'Save draft changes before running validation so the displayed revision matches.',
+      });
+      return;
+    }
+    setValidating(true);
+    setNotice(null);
+    try {
+      const res = await apiClient.validateDocument(doc.id, doc.current_revision);
+      setValidationSummary(res.validation);
+      setFindings(res.findings);
+      setDoc((prev) =>
+        prev ? { ...prev, lifecycle_status: res.lifecycle_status } : prev
+      );
+      setActiveTab('validation');
+      void refreshSummary();
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
           handleUnauthorized();
           return;
         }
-        setError(err instanceof Error ? err.message : 'Unable to load document.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [documentId, handleUnauthorized]);
+        setNotice({ tone: 'error', text: err.message });
+      } else {
+        setNotice({ tone: 'error', text: 'Unable to run validation.' });
+      }
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  const handleOpenHistory = async () => {
+    if (!doc) return;
+    setHistoryOpen(true);
+    try {
+      const items = await apiClient.getDocumentRevisions(doc.id);
+      setHistoryItems(items);
+    } catch {
+      setHistoryItems([]);
+    }
+  };
+
+  const updateLine = (key: string, patch: Partial<DraftLine>) => {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            line_items: prev.line_items.map((li) =>
+              li.key === key ? { ...li, ...patch } : li
+            ),
+          }
+        : prev
+    );
+  };
+
+  const addLine = () => {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            line_items: [
+              ...prev.line_items,
+              {
+                key: `new-${Date.now()}-${Math.random()}`,
+                description: '',
+                hsn_sac: '',
+                quantity: '1',
+                unit: '',
+                unit_price: '',
+                discount: '',
+                taxable_amount: '',
+                tax_rate: '',
+                cgst: '',
+                sgst: '',
+                igst: '',
+                line_total: '',
+              },
+            ],
+          }
+        : prev
+    );
+  };
+
+  const removeLine = (key: string) => {
+    setDraft((prev) =>
+      prev
+        ? { ...prev, line_items: prev.line_items.filter((li) => li.key !== key) }
+        : prev
+    );
+  };
+
+  const blockingCount = validationSummary?.blocking_error_count ?? 0;
+  const warningCount = validationSummary?.warning_count ?? 0;
+  const hasFieldError = (field: string) =>
+    findings.some((f) => f.blocking && f.related_field === field);
+
+  const initials = (user?.name ?? 'U')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const contentUrl = doc ? apiClient.getDocumentContentUrl(doc.id) : '';
+  const isPdf = doc?.mime_type === 'application/pdf';
 
   return (
-    <WorkspaceLayout
-      activeNav="documents"
-      breadcrumb={doc ? doc.document_ref : 'Document details'}
-      breadcrumbGroup="Documents"
-      onNavigate={onNavigate}
-    >
-      <div className="hc-dash-header">
-        <div>
-          <h1 className="hc-dash-title">{doc ? doc.document_ref : 'Review studio'}</h1>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {doc && (
-            <a
-              href={apiClient.getDocumentContentUrl(doc.id)}
-              target="_blank"
-              rel="noreferrer"
-              className="hc-rev-outline-btn"
-              style={{ display: 'inline-flex', alignItems: 'center' }}
+    <div className="hc-rev">
+      {/* Collapsed Icon-Only Sidebar (Desktop) */}
+      <aside className="hc-rev-sidebar" aria-label="Workspace navigation">
+        <a
+          href="/"
+          className="hc-rev-sidebar__logo"
+          aria-label="hypercells. home"
+          onClick={(e) => {
+            e.preventDefault();
+            safeNavigate('/');
+          }}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2.2" y="2.2" width="8.2" height="8.2" rx="1.8" stroke="#E4ECE8" strokeWidth="1.6" />
+            <rect x="13.6" y="2.2" width="8.2" height="8.2" rx="1.8" stroke="#E4ECE8" strokeWidth="1.6" />
+            <rect x="2.2" y="13.6" width="8.2" height="8.2" rx="1.8" fill="#A8CDB9" stroke="#E4ECE8" strokeWidth="1.6" />
+            <rect x="13.6" y="13.6" width="8.2" height="8.2" rx="1.8" stroke="#E4ECE8" strokeWidth="1.6" />
+          </svg>
+        </a>
+
+        <div className="hc-rev-sidebar__nav">
+          {MINI_NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`hc-rev-sidebar__btn ${
+                item.id === 'documents' ? 'hc-rev-sidebar__btn--active' : ''
+              }`}
+              title={item.label}
+              aria-label={item.label}
+              onClick={() => safeNavigate(item.path)}
             >
-              Open original file ↗
-            </a>
-          )}
+              <span className="hc-rev-sidebar__glyph" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="hc-rev-sidebar__avatar"
+          title={user?.name ?? 'Account'}
+          onClick={() => safeNavigate('/workspace/account')}
+        >
+          {initials}
+        </button>
+      </aside>
+
+      {/* Main Studio Shell */}
+      <div className="hc-rev-main">
+        <header className="hc-rev-topbar">
+          <div className="hc-ws-breadcrumb">
+            <button
+              type="button"
+              className="hc-rev-mobile-back"
+              aria-label="Back to documents"
+              onClick={() => safeNavigate('/workspace/documents')}
+            >
+              ←
+            </button>
+            <span className="hc-ws-breadcrumb__muted">Documents</span>
+            <span className="hc-ws-breadcrumb__sep">/</span>
+            <span className="hc-ws-breadcrumb__current">
+              {doc ? doc.document_ref : 'Review studio'}
+            </span>
+          </div>
+          <div className="hc-ws-connection" title="Local prototype (simulated extraction)">
+            <span className="hc-ws-dot hc-ws-dot--neutral" />
+            <span className="hc-ws-connection__text">Simulated extraction mode</span>
+          </div>
+        </header>
+
+        {!documentId || loading || error || !doc || !draft ? (
+          <div className="hc-ws-content">
+            <div className="hc-ws-card hc-ws-card__pad" role="status">
+              <h1 className="hc-ws-card__title">
+                {loading
+                  ? 'Loading document…'
+                  : error
+                  ? 'Document unavailable'
+                  : 'No document selected'}
+              </h1>
+              <p className="hc-dash-desc" style={{ marginTop: 8 }}>
+                {error ?? 'Select a document from the Documents list to review.'}
+              </p>
+              <div style={{ marginTop: 14 }}>
+                <button
+                  type="button"
+                  className="hc-ws-primary-btn"
+                  onClick={() => onNavigate('/workspace/documents')}
+                >
+                  Back to documents
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Document Header */}
+            <div className="hc-rev-header">
+              <div>
+                <button
+                  type="button"
+                  className="hc-rev-back"
+                  onClick={() => safeNavigate('/workspace/documents')}
+                >
+                  ← Back to documents
+                </button>
+                <div className="hc-rev-title-row">
+                  <h1 className="hc-rev-doc-id">{doc.document_ref}</h1>
+                  <span className="hc-ws-status">
+                    <span
+                      className={`hc-ws-dot hc-ws-dot--${lifecycleStatusDot(
+                        doc.lifecycle_status
+                      )}`}
+                    />
+                    <span>{formatLifecycleStatus(doc.lifecycle_status)}</span>
+                  </span>
+                </div>
+                <div className="hc-rev-meta">
+                  {doc.revision?.supplier_name ?? 'Unknown supplier'} ·{' '}
+                  {formatDocumentType(doc.document_type)} · Revision {doc.current_revision} (
+                  {doc.revision?.extraction_source ?? 'none'})
+                </div>
+              </div>
+
+              <div className="hc-rev-header-controls">
+                <button
+                  type="button"
+                  className="hc-rev-outline-btn"
+                  onClick={() => void handleOpenHistory()}
+                >
+                  View history
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile/Tablet Segmented Switch */}
+            <div className="hc-rev-pane-switch" role="tablist" aria-label="Review studio view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePane === 'document'}
+                className={`hc-rev-pane-btn ${
+                  mobilePane === 'document' ? 'hc-rev-pane-btn--active' : ''
+                }`}
+                onClick={() => setMobilePane('document')}
+              >
+                Original document
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePane === 'data'}
+                className={`hc-rev-pane-btn ${
+                  mobilePane === 'data' ? 'hc-rev-pane-btn--active' : ''
+                }`}
+                onClick={() => setMobilePane('data')}
+              >
+                Extracted data
+              </button>
+            </div>
+
+            {/* Split Panels */}
+            <div className="hc-rev-split">
+              {/* Left Panel: Original Document Preview */}
+              <section
+                className={`hc-rev-viewer ${
+                  mobilePane !== 'document' ? 'hc-rev-pane--hidden-mobile' : ''
+                }`}
+                aria-label="Original document viewer"
+              >
+                <div className="hc-rev-panel-head">
+                  <span className="hc-rev-panel-title">Original document</span>
+                  {!isPdf && (
+                    <div className="hc-rev-zoom">
+                      <button
+                        type="button"
+                        aria-label="Zoom out"
+                        onClick={() => setZoom((z) => Math.max(50, z - 10))}
+                      >
+                        −
+                      </button>
+                      <span>{zoom}%</span>
+                      <button
+                        type="button"
+                        aria-label="Zoom in"
+                        onClick={() => setZoom((z) => Math.min(200, z + 10))}
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                  <a
+                    href={contentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hc-rev-fit-btn"
+                  >
+                    Open original ↗
+                  </a>
+                </div>
+
+                <div className="hc-rev-viewer-canvas">
+                  {isPdf ? (
+                    <iframe
+                      title={`Preview of ${doc.original_filename}`}
+                      src={contentUrl}
+                      style={{
+                        width: '100%',
+                        minHeight: '640px',
+                        height: '100%',
+                        border: '1px solid #dde1dd',
+                        borderRadius: 6,
+                        backgroundColor: '#ffffff',
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={contentUrl}
+                      alt={doc.original_filename}
+                      style={{
+                        maxWidth: '100%',
+                        transform: `scale(${zoom / 100})`,
+                        transformOrigin: 'top center',
+                        border: '1px solid #dde1dd',
+                        borderRadius: 6,
+                        backgroundColor: '#ffffff',
+                      }}
+                    />
+                  )}
+                </div>
+              </section>
+
+              {/* Right Panel: Extracted Data Editor */}
+              <section
+                className={`hc-rev-editor ${
+                  mobilePane !== 'data' ? 'hc-rev-pane--hidden-mobile' : ''
+                }`}
+                aria-label="Extracted data editor"
+              >
+                <div className="hc-rev-panel-head">
+                  <span className="hc-rev-panel-title">Financial data</span>
+                  <span className="hc-rev-saved">
+                    {isDirty ? 'Unsaved changes' : `Rev ${doc.current_revision} saved`}
+                  </span>
+                </div>
+
+                <div className="hc-rev-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'details'}
+                    className={`hc-rev-tab ${activeTab === 'details' ? 'hc-rev-tab--active' : ''}`}
+                    onClick={() => setActiveTab('details')}
+                  >
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'line-items'}
+                    className={`hc-rev-tab ${activeTab === 'line-items' ? 'hc-rev-tab--active' : ''}`}
+                    onClick={() => setActiveTab('line-items')}
+                  >
+                    Line items ({draft.line_items.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'validation'}
+                    className={`hc-rev-tab ${activeTab === 'validation' ? 'hc-rev-tab--active' : ''}`}
+                    onClick={() => setActiveTab('validation')}
+                  >
+                    Validation ({blockingCount + warningCount})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'mappings'}
+                    className={`hc-rev-tab ${activeTab === 'mappings' ? 'hc-rev-tab--active' : ''}`}
+                    onClick={() => setActiveTab('mappings')}
+                  >
+                    Mappings
+                  </button>
+                </div>
+
+                <div className="hc-rev-editor-body">
+                  {notice && (
+                    <div
+                      className={
+                        notice.tone === 'error'
+                          ? 'hc-upload-error-banner'
+                          : 'hc-upload-info-banner'
+                      }
+                      role={notice.tone === 'error' ? 'alert' : 'status'}
+                    >
+                      {notice.text}
+                    </div>
+                  )}
+
+                  {activeTab === 'details' && (
+                    <>
+                      {doc.extraction_outcome === 'manual_entry_required' && (
+                        <div className="hc-rev-warning">
+                          <div>
+                            <div className="hc-rev-warning__title">Manual entry required</div>
+                            <div className="hc-rev-warning__sub">
+                              Classify the document and enter its financial values before validating.
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {blockingCount > 0 && (
+                        <div className="hc-rev-warning">
+                          <div>
+                            <div className="hc-rev-warning__title">
+                              {blockingCount} blocking {blockingCount === 1 ? 'issue' : 'issues'} require attention
+                            </div>
+                            <div className="hc-rev-warning__sub">
+                              Resolve errors and save a new revision before revalidating.
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="hc-ws-action-link"
+                            onClick={() => setActiveTab('validation')}
+                          >
+                            Review issues →
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="hc-rev-section-title">Supplier &amp; document</div>
+                      <div className="hc-rev-form-grid">
+                        <label className="hc-rev-field">
+                          <span>Document type</span>
+                          <select
+                            className="hc-rev-input"
+                            value={draft.document_type}
+                            onChange={(e) =>
+                              setDraft({ ...draft, document_type: e.target.value })
+                            }
+                          >
+                            <option value="invoice">Purchase invoice</option>
+                            <option value="receipt">Expense receipt</option>
+                            <option value="unknown">Unknown</option>
+                          </select>
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Supplier name</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('supplier_name') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            value={draft.supplier_name}
+                            onChange={(e) =>
+                              setDraft({ ...draft, supplier_name: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Supplier GSTIN</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('supplier_gstin') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            value={draft.supplier_gstin}
+                            onChange={(e) =>
+                              setDraft({ ...draft, supplier_gstin: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Reference number</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('reference_number') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            value={draft.reference_number}
+                            onChange={(e) =>
+                              setDraft({ ...draft, reference_number: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Document date (YYYY-MM-DD)</span>
+                          <input
+                            type="date"
+                            className={`hc-rev-input ${
+                              hasFieldError('document_date') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            value={draft.document_date}
+                            onChange={(e) =>
+                              setDraft({ ...draft, document_date: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Place of supply</span>
+                          <input
+                            className="hc-rev-input"
+                            value={draft.place_of_supply}
+                            onChange={(e) =>
+                              setDraft({ ...draft, place_of_supply: e.target.value })
+                            }
+                          />
+                        </label>
+                      </div>
+
+                      <div className="hc-rev-section-title">Financial summary (INR)</div>
+                      <div className="hc-rev-form-grid">
+                        <label className="hc-rev-field">
+                          <span>Taxable amount</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('taxable_amount_paise') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            placeholder="Unstated"
+                            value={draft.taxable_amount}
+                            onChange={(e) =>
+                              setDraft({ ...draft, taxable_amount: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>CGST</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('cgst_paise') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            placeholder="Unstated"
+                            value={draft.cgst}
+                            onChange={(e) => setDraft({ ...draft, cgst: e.target.value })}
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>SGST</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('sgst_paise') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            placeholder="Unstated"
+                            value={draft.sgst}
+                            onChange={(e) => setDraft({ ...draft, sgst: e.target.value })}
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>IGST</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('igst_paise') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            placeholder="Unstated"
+                            value={draft.igst}
+                            onChange={(e) => setDraft({ ...draft, igst: e.target.value })}
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Other charges</span>
+                          <input
+                            className="hc-rev-input"
+                            placeholder="0.00"
+                            value={draft.other_charges}
+                            onChange={(e) =>
+                              setDraft({ ...draft, other_charges: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="hc-rev-field">
+                          <span>Grand total</span>
+                          <input
+                            className={`hc-rev-input ${
+                              hasFieldError('grand_total_paise') ? 'hc-rev-input--warn' : ''
+                            }`}
+                            placeholder="Unstated"
+                            value={draft.grand_total}
+                            onChange={(e) =>
+                              setDraft({ ...draft, grand_total: e.target.value })
+                            }
+                          />
+                        </label>
+                      </div>
+                    </>
+                  )}
+
+                  {activeTab === 'line-items' && (
+                    <div className="hc-ws-card">
+                      <div className="hc-ws-card__header">
+                        <span className="hc-ws-card__title">Line items</span>
+                        <button
+                          type="button"
+                          className="hc-ws-action-link"
+                          onClick={addLine}
+                        >
+                          + Add line
+                        </button>
+                      </div>
+                      <div className="hc-table-wrap">
+                        <table className="hc-ws-table">
+                          <thead>
+                            <tr>
+                              <th>Description</th>
+                              <th>Qty</th>
+                              <th>Rate</th>
+                              <th>Tax %</th>
+                              <th>Total</th>
+                              <th aria-label="Remove" />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {draft.line_items.length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="hc-docs-empty">
+                                  No line items. Click &ldquo;+ Add line&rdquo; to enter one.
+                                </td>
+                              </tr>
+                            ) : (
+                              draft.line_items.map((li) => (
+                                <tr key={li.key}>
+                                  <td>
+                                    <input
+                                      className="hc-rev-input"
+                                      value={li.description}
+                                      onChange={(e) =>
+                                        updateLine(li.key, { description: e.target.value })
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      className="hc-rev-input"
+                                      style={{ width: 64 }}
+                                      value={li.quantity}
+                                      onChange={(e) =>
+                                        updateLine(li.key, { quantity: e.target.value })
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      className="hc-rev-input"
+                                      style={{ width: 84 }}
+                                      value={li.unit_price}
+                                      onChange={(e) =>
+                                        updateLine(li.key, { unit_price: e.target.value })
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      className="hc-rev-input"
+                                      style={{ width: 62 }}
+                                      value={li.tax_rate}
+                                      onChange={(e) =>
+                                        updateLine(li.key, { tax_rate: e.target.value })
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      className="hc-rev-input"
+                                      style={{ width: 92 }}
+                                      value={li.line_total}
+                                      onChange={(e) =>
+                                        updateLine(li.key, { line_total: e.target.value })
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <button
+                                      type="button"
+                                      className="hc-upload-remove-btn"
+                                      aria-label="Remove line item"
+                                      onClick={() => removeLine(li.key)}
+                                    >
+                                      ×
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'validation' && (
+                    <div className="hc-rev-issues">
+                      <div className="hc-upload-info-banner">
+                        Status: <strong>{validationSummary?.outcome ?? 'not_validated'}</strong>
+                        {' · '}Blocking errors: {blockingCount}
+                        {' · '}Warnings: {warningCount}
+                        {validationSummary?.ruleset_version
+                          ? ` · Ruleset v${validationSummary.ruleset_version}`
+                          : ''}
+                      </div>
+
+                      {validationSummary?.outcome === 'not_validated' ? (
+                        <div className="hc-docs-empty">
+                          This revision has not been validated yet. Click &ldquo;Run validation&rdquo;.
+                        </div>
+                      ) : findings.length === 0 ? (
+                        <div className="hc-rev-check-ok">
+                          <span className="hc-ws-dot hc-ws-dot--green" />
+                          <span>All deterministic checks passed with no warnings.</span>
+                        </div>
+                      ) : (
+                        findings.map((f, idx) => (
+                          <div key={`${f.code}-${idx}`} className="hc-rev-warning">
+                            <div>
+                              <div className="hc-rev-warning__title">
+                                {f.code} ({f.blocking ? 'blocking' : 'warning'})
+                              </div>
+                              <div className="hc-rev-warning__sub">{f.message}</div>
+                              {(f.expected_value || f.actual_value || f.difference_value) && (
+                                <div className="hc-rev-warning__sub" style={{ marginTop: 4 }}>
+                                  Expected: {formatFindingAmount(f.expected_value, f.related_field)}
+                                  {' · '}Actual: {formatFindingAmount(f.actual_value, f.related_field)}
+                                  {' · '}Difference: {formatFindingAmount(f.difference_value, f.related_field)}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === 'mappings' && (
+                    <div className="hc-upload-info-banner">
+                      No learned mappings exist for {doc.revision?.supplier_name ?? 'this supplier'} yet.
+                      Mapping confirmation and reuse will be enabled in Phase 1.8.
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* Bottom Action Bar */}
+            <footer className="hc-rev-footer">
+              <div className="hc-rev-footer__info">
+                <div className="hc-rev-footer__issues">
+                  <span
+                    className={`hc-ws-dot hc-ws-dot--${
+                      blockingCount > 0
+                        ? 'red'
+                        : warningCount > 0
+                        ? 'amber'
+                        : doc.lifecycle_status === 'validated'
+                        ? 'green'
+                        : 'neutral'
+                    }`}
+                  />
+                  <span>
+                    {isDirty
+                      ? 'Unsaved edits'
+                      : blockingCount > 0
+                      ? `${blockingCount} blocking ${blockingCount === 1 ? 'issue' : 'issues'}`
+                      : warningCount > 0
+                      ? `${warningCount} warning${warningCount === 1 ? '' : 's'}`
+                      : formatLifecycleStatus(doc.lifecycle_status)}
+                  </span>
+                </div>
+                <div className="hc-rev-footer__sub">
+                  Rev {doc.current_revision} · Approvals enabled in Phase 1.6
+                </div>
+              </div>
+
+              <div className="hc-rev-footer__actions">
+                {isDirty && (
+                  <button
+                    type="button"
+                    className="hc-rev-outline-btn"
+                    onClick={() => {
+                      if (doc) setDraft(detailToDraft(doc));
+                      setNotice(null);
+                    }}
+                  >
+                    Discard
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="hc-rev-outline-btn"
+                  disabled={!isDirty || saving}
+                  onClick={() => void handleSave()}
+                >
+                  {saving ? 'Saving…' : 'Save draft'}
+                </button>
+                <button
+                  type="button"
+                  className="hc-rev-outline-btn"
+                  disabled={validating || saving}
+                  onClick={() => void handleValidate()}
+                >
+                  {validating ? 'Validating…' : 'Run validation'}
+                </button>
+                <button
+                  type="button"
+                  className="hc-ws-primary-btn"
+                  disabled
+                  title="Approval workflow will be enabled in Phase 1.6"
+                >
+                  Request approval →
+                </button>
+              </div>
+            </footer>
+          </>
+        )}
+      </div>
+
+      <DetailDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title="Revision history"
+        subtitle={doc ? doc.document_ref : undefined}
+        footer={
           <button
             type="button"
             className="hc-rev-outline-btn"
-            onClick={() => onNavigate('/workspace/documents')}
+            onClick={() => setHistoryOpen(false)}
           >
-            ← Back to documents
+            Close
           </button>
-        </div>
-      </div>
-
-      {!documentId ? (
-        <section className="hc-ws-card hc-ws-card__pad" role="status">
-          <h2 className="hc-ws-card__title">No document selected</h2>
-          <p className="hc-dash-desc" style={{ marginTop: 8 }}>
-            Select a document from the Documents list to inspect its extracted data. Full Review Studio editing will be enabled in Phase 1.5.
-          </p>
-        </section>
-      ) : loading ? (
-        <section className="hc-ws-card hc-ws-card__pad" role="status">
-          <span className="hc-dash-desc">Loading document details…</span>
-        </section>
-      ) : error || !doc ? (
-        <section className="hc-ws-card hc-ws-card__pad" role="alert">
-          <h2 className="hc-ws-card__title">Document unavailable</h2>
-          <p className="hc-dash-desc" style={{ marginTop: 8 }}>
-            {error ?? 'The requested document could not be found.'}
-          </p>
-        </section>
-      ) : (
-        <>
-          <div className="hc-upload-info-banner" role="status">
-            Read-only preview (Phase 1.4). Editing, financial validation, and approval actions will be enabled in Phases 1.5–1.6.
-            {doc.extraction_outcome === 'manual_entry_required' &&
-              ' Automatic extraction was unavailable for this file — manual entry is required.'}
-            {doc.failure_message && doc.lifecycle_status === 'failed' && ` ${doc.failure_message}`}
-          </div>
-
-          <section className="hc-ws-card hc-set-card">
-            <div className="hc-set-card__head">
-              <h2 className="hc-ws-card__title">Document metadata</h2>
-            </div>
-            <div className="hc-set-row">
-              <div className="hc-set-row__label">Original filename</div>
-              <div className="hc-set-locked">{doc.original_filename}</div>
-            </div>
-            <div className="hc-set-row">
-              <div className="hc-set-row__label">Type</div>
-              <div className="hc-set-locked">{formatDocumentType(doc.document_type)}</div>
-            </div>
-            <div className="hc-set-row">
-              <div className="hc-set-row__label">Status</div>
-              <div className="hc-ws-status">
-                <span className={`hc-ws-dot hc-ws-dot--${lifecycleStatusDot(doc.lifecycle_status)}`} />
-                <span>{formatLifecycleStatus(doc.lifecycle_status)}</span>
+        }
+      >
+        {historyItems.length === 0 ? (
+          <div className="hc-docs-empty">No revision history loaded.</div>
+        ) : (
+          historyItems.map((rev) => (
+            <div key={rev.id} className="hc-dkv">
+              <div className="hc-dkv__k">
+                Revision {rev.revision_number} · {rev.extraction_source}
+              </div>
+              <div className="hc-dkv__v">
+                {formatPaiseINR(rev.grand_total_paise)} · {rev.validation_outcome}
+                {rev.blocking_error_count > 0 ? ` (${rev.blocking_error_count} errors)` : ''}
+              </div>
+              <div className="hc-rev-meta" style={{ marginTop: 2 }}>
+                {rev.created_by_name ?? 'System'} · {new Date(rev.created_at).toLocaleString('en-IN')}
               </div>
             </div>
-            <div className="hc-set-row">
-              <div className="hc-set-row__label">Extraction source</div>
-              <div className="hc-set-locked">
-                {doc.extraction_source ?? 'none'} ({doc.extraction_outcome ?? 'pending'})
-              </div>
-            </div>
-            <div className="hc-set-row">
-              <div className="hc-set-row__label">Revision</div>
-              <div className="hc-set-locked">{doc.current_revision}</div>
-            </div>
-          </section>
-
-          {doc.revision && (
-            <>
-              <section className="hc-ws-card hc-set-card">
-                <div className="hc-set-card__head">
-                  <h2 className="hc-ws-card__title">Extracted header (Revision {doc.revision.revision_number})</h2>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">Supplier</div>
-                  <div className="hc-set-locked">{doc.revision.supplier_name ?? '—'}</div>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">Supplier GSTIN</div>
-                  <div className="hc-set-locked">{doc.revision.supplier_gstin ?? '—'}</div>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">Reference number</div>
-                  <div className="hc-set-locked">{doc.revision.reference_number ?? '—'}</div>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">Document date</div>
-                  <div className="hc-set-locked">{doc.revision.document_date ?? '—'}</div>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">Taxable amount</div>
-                  <div className="hc-set-locked">{formatPaiseINR(doc.revision.taxable_amount_paise)}</div>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">CGST / SGST / IGST</div>
-                  <div className="hc-set-locked">
-                    {formatPaiseINR(doc.revision.cgst_paise)} /{' '}
-                    {formatPaiseINR(doc.revision.sgst_paise)} /{' '}
-                    {formatPaiseINR(doc.revision.igst_paise)}
-                  </div>
-                </div>
-                <div className="hc-set-row">
-                  <div className="hc-set-row__label">Grand total</div>
-                  <div className="hc-set-locked" style={{ fontWeight: 500 }}>
-                    {formatPaiseINR(doc.revision.grand_total_paise)}
-                  </div>
-                </div>
-              </section>
-
-              <section className="hc-ws-card">
-                <div className="hc-ws-card__header">
-                  <h2 className="hc-ws-card__title">
-                    Extracted line items ({doc.revision.line_items.length})
-                  </h2>
-                </div>
-                <div className="hc-table-wrap">
-                  <table className="hc-ws-table">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Description</th>
-                        <th style={{ textAlign: 'right' }}>Qty</th>
-                        <th style={{ textAlign: 'right' }}>Unit price</th>
-                        <th style={{ textAlign: 'right' }}>Tax rate</th>
-                        <th style={{ textAlign: 'right' }}>Line total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {doc.revision.line_items.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="hc-docs-empty">
-                            No extracted line items.
-                          </td>
-                        </tr>
-                      ) : (
-                        doc.revision.line_items.map((item) => (
-                          <tr key={item.id}>
-                            <td>{item.line_position}</td>
-                            <td>{item.description}</td>
-                            <td style={{ textAlign: 'right' }}>{formatScaledQty(item.quantity_scaled)}</td>
-                            <td style={{ textAlign: 'right' }}>{formatPaiseINR(item.unit_price_paise)}</td>
-                            <td style={{ textAlign: 'right' }}>{formatTaxRateBps(item.tax_rate_bps)}</td>
-                            <td style={{ textAlign: 'right' }}>{formatPaiseINR(item.line_total_paise)}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </>
-          )}
-        </>
-      )}
-    </WorkspaceLayout>
+          ))
+        )}
+      </DetailDrawer>
+    </div>
   );
 };

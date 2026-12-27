@@ -87,7 +87,7 @@ def meta(request: Request) -> MetaResponse:
             authentication=True,
             document_upload=True,
             mock_extraction=provider_ready,
-            validation=False,
+            validation=True,
             approvals=False,
             csv_export=False,
             learned_mappings=False,

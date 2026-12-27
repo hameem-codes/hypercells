@@ -124,9 +124,11 @@ export interface DocumentLineItemResponse {
   id: string;
   line_position: number;
   description: string;
+  hsn_sac: string | null;
   quantity_scaled: number;
   unit: string | null;
   unit_price_paise: number;
+  discount_paise: number | null;
   taxable_amount_paise: number;
   tax_rate_bps: number | null;
   cgst_paise: number | null;
@@ -138,8 +140,12 @@ export interface DocumentLineItemResponse {
 export interface DocumentRevisionResponse {
   id: string;
   revision_number: number;
+  parent_revision_id: string | null;
+  revision_origin: string | null;
+  change_note: string | null;
   supplier_name: string | null;
   supplier_gstin: string | null;
+  supplier_state: string | null;
   reference_number: string | null;
   document_date: string | null;
   place_of_supply: string | null;
@@ -153,6 +159,101 @@ export interface DocumentRevisionResponse {
   extraction_source: string;
   created_at: string;
   line_items: DocumentLineItemResponse[];
+}
+
+export interface ValidationFindingResponse {
+  code: string;
+  severity: string;
+  outcome: string;
+  message: string;
+  related_field: string | null;
+  line_item_position: number | null;
+  expected_value: string | null;
+  actual_value: string | null;
+  difference_value: string | null;
+  blocking: boolean;
+}
+
+export interface ValidationSummaryResponse {
+  run_id: string | null;
+  ruleset_version: string | null;
+  outcome: 'passed' | 'passed_with_warnings' | 'failed' | 'not_validated';
+  blocking_error_count: number;
+  warning_count: number;
+  validated_at: string | null;
+}
+
+export interface CalculatedTotalsResponse {
+  line_taxable_sum_paise: number;
+  line_cgst_sum_paise: number;
+  line_sgst_sum_paise: number;
+  line_igst_sum_paise: number;
+  line_total_sum_paise: number;
+  expected_grand_total_paise: number;
+  gst_treatment: string;
+}
+
+export interface ValidateDocumentResponse {
+  document_id: string;
+  revision_id: string;
+  revision_number: number;
+  lifecycle_status: string;
+  validation: ValidationSummaryResponse;
+  calculated_totals: CalculatedTotalsResponse;
+  findings: ValidationFindingResponse[];
+}
+
+export interface RevisionHistoryItemResponse {
+  id: string;
+  revision_number: number;
+  parent_revision_id: string | null;
+  revision_origin: string | null;
+  extraction_source: string;
+  change_note: string | null;
+  created_by_name: string | null;
+  created_at: string;
+  supplier_name: string | null;
+  reference_number: string | null;
+  grand_total_paise: number | null;
+  validation_outcome: string | null;
+  blocking_error_count: number;
+  warning_count: number;
+}
+
+export interface EditableLineItemInput {
+  line_position: number;
+  description: string;
+  hsn_sac: string | null;
+  quantity_scaled: number;
+  unit: string | null;
+  unit_price_paise: number;
+  discount_paise: number | null;
+  taxable_amount_paise: number;
+  tax_rate_bps: number | null;
+  cgst_paise: number | null;
+  sgst_paise: number | null;
+  igst_paise: number | null;
+  line_total_paise: number;
+}
+
+export interface SaveRevisionRequest {
+  expected_revision_number: number;
+  document_type?: string | null;
+  supplier_name?: string | null;
+  supplier_gstin?: string | null;
+  supplier_state?: string | null;
+  reference_number?: string | null;
+  document_date?: string | null;
+  place_of_supply?: string | null;
+  currency?: string | null;
+  taxable_amount_paise?: number | null;
+  cgst_paise?: number | null;
+  sgst_paise?: number | null;
+  igst_paise?: number | null;
+  other_charges_paise?: number | null;
+  grand_total_paise?: number | null;
+  line_items: EditableLineItemInput[];
+  change_note?: string | null;
 }
 
 export interface DocumentDetailResponse {
@@ -171,6 +272,8 @@ export interface DocumentDetailResponse {
   created_at: string;
   updated_at: string;
   revision: DocumentRevisionResponse | null;
+  validation_summary: ValidationSummaryResponse | null;
+  validation_findings: ValidationFindingResponse[];
 }
 
 export interface DocumentListResponse {

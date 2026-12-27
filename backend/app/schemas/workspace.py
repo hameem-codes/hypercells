@@ -55,9 +55,11 @@ class DocumentLineItemResponse(BaseModel):
     id: str
     line_position: int
     description: str
+    hsn_sac: str | None = None
     quantity_scaled: int
     unit: str | None = None
     unit_price_paise: int
+    discount_paise: int | None = None
     taxable_amount_paise: int
     tax_rate_bps: int | None = None
     cgst_paise: int | None = None
@@ -69,8 +71,12 @@ class DocumentLineItemResponse(BaseModel):
 class DocumentRevisionResponse(BaseModel):
     id: str
     revision_number: int
+    parent_revision_id: str | None = None
+    revision_origin: str | None = None
+    change_note: str | None = None
     supplier_name: str | None = None
     supplier_gstin: str | None = None
+    supplier_state: str | None = None
     reference_number: str | None = None
     document_date: date | None = None
     place_of_supply: str | None = None
@@ -102,6 +108,8 @@ class DocumentDetailResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     revision: DocumentRevisionResponse | None = None
+    validation_summary: dict[str, object] | None = None
+    validation_findings: list[dict[str, object]] = []
 
 
 class DocumentListResponse(BaseModel):
