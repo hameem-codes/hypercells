@@ -240,6 +240,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     if (item.id === 'deliveries') onNavigate('/workspace/deliveries');
                     if (item.id === 'mappings') onNavigate('/workspace/mappings');
                     if (item.id === 'integrations') onNavigate('/workspace/integrations');
+                    if (item.id === 'audit-logs') onNavigate('/workspace/audit-logs');
                   }}
                 >
                   <span className="hc-ws-nav-icon">{item.icon}</span>
@@ -276,6 +277,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     if (item.id === 'deliveries') onNavigate('/workspace/deliveries');
                     if (item.id === 'mappings') onNavigate('/workspace/mappings');
                     if (item.id === 'integrations') onNavigate('/workspace/integrations');
+                    if (item.id === 'audit-logs') onNavigate('/workspace/audit-logs');
                   }}
                 >
                   <span className="hc-ws-nav-icon">{item.icon}</span>

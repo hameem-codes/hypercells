@@ -205,9 +205,7 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
         <button
           type="button"
           className="hc-ws-action-link"
-          onClick={() =>
-            setNotice('Audit logs screen (Screen 10) is not yet implemented.')
-          }
+          onClick={() => onNavigate('/workspace/audit-logs')}
         >
           View audit logs ↗
         </button>

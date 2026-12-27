@@ -1,0 +1,353 @@
+import React, { useMemo, useState } from 'react';
+import { WorkspaceLayout } from './WorkspaceLayout';
+
+interface AuditLogsPageProps {
+  onNavigate: (path: string) => void;
+}
+
+interface AuditEvent {
+  time: string;
+  date: string;
+  event: string;
+  detail: string;
+  actor: string;
+  initials: string;
+  resource: string;
+  source: 'Worker' | 'Web' | 'MCP';
+  outcome: 'Success' | 'Attention' | 'Blocked';
+  dot: 'green' | 'amber' | 'red';
+  category: 'documents' | 'approvals' | 'deliveries' | 'mappings' | 'system';
+}
+
+const EVENTS: AuditEvent[] = [
+  {
+    time: '20:42:18',
+    date: '21 Dec 2026',
+    event: 'Purchase voucher posted',
+    detail: 'Tally delivery completed',
+    actor: 'System',
+    initials: 'S',
+    resource: 'INV-2026-002',
+    source: 'Worker',
+    outcome: 'Success',
+    dot: 'green',
+    category: 'deliveries',
+  },
+  {
+    time: '20:38:52',
+    date: '21 Dec 2026',
+    event: 'Document approved',
+    detail: 'Revision 2 · Tally',
+    actor: 'Syed Mateen',
+    initials: 'SM',
+    resource: 'INV-2026-003',
+    source: 'Web',
+    outcome: 'Success',
+    dot: 'green',
+    category: 'approvals',
+  },
+  {
+    time: '20:35:14',
+    date: '21 Dec 2026',
+    event: 'Document revision saved',
+    detail: '2 extracted fields corrected',
+    actor: 'Pragya Pandey',
+    initials: 'PP',
+    resource: 'INV-2026-003',
+    source: 'Web',
+    outcome: 'Success',
+    dot: 'green',
+    category: 'documents',
+  },
+  {
+    time: '20:31:09',
+    date: '21 Dec 2026',
+    event: 'Delivery outcome uncertain',
+    detail: 'Reconciliation required',
+    actor: 'System',
+    initials: 'S',
+    resource: 'INV-2026-005',
+    source: 'Worker',
+    outcome: 'Attention',
+    dot: 'amber',
+    category: 'deliveries',
+  },
+  {
+    time: '20:28:46',
+    date: '21 Dec 2026',
+    event: 'Vendor mapping confirmed',
+    detail: 'Metro Supplies',
+    actor: 'Pragya Pandey',
+    initials: 'PP',
+    resource: 'MAP-2026-018',
+    source: 'Web',
+    outcome: 'Success',
+    dot: 'green',
+    category: 'mappings',
+  },
+  {
+    time: '20:24:11',
+    date: '21 Dec 2026',
+    event: 'Validation completed',
+    detail: 'GST discrepancy detected',
+    actor: 'System',
+    initials: 'S',
+    resource: 'INV-2026-001',
+    source: 'Worker',
+    outcome: 'Attention',
+    dot: 'amber',
+    category: 'documents',
+  },
+  {
+    time: '20:19:32',
+    date: '21 Dec 2026',
+    event: 'CSV export generated',
+    detail: 'Expense receipt',
+    actor: 'Aparajita Singh',
+    initials: 'AS',
+    resource: 'REC-2026-004',
+    source: 'Web',
+    outcome: 'Success',
+    dot: 'green',
+    category: 'deliveries',
+  },
+  {
+    time: '20:15:07',
+    date: '21 Dec 2026',
+    event: 'Delivery request blocked',
+    detail: 'Authorization missing',
+    actor: 'MCP client',
+    initials: 'M',
+    resource: 'INV-2026-008',
+    source: 'MCP',
+    outcome: 'Blocked',
+    dot: 'red',
+    category: 'system',
+  },
+];
+
+const TABS = [
+  { id: 'all', label: 'All activity' },
+  { id: 'documents', label: 'Documents' },
+  { id: 'approvals', label: 'Approvals' },
+  { id: 'deliveries', label: 'Deliveries' },
+  { id: 'mappings', label: 'Mappings' },
+  { id: 'system', label: 'System' },
+] as const;
+
+type TabId = (typeof TABS)[number]['id'];
+
+export const AuditLogsPage: React.FC<AuditLogsPageProps> = ({ onNavigate }) => {
+  const [tab, setTab] = useState<TabId>('all');
+  const [query, setQuery] = useState('');
+  const [actorFilter, setActorFilter] = useState('all');
+  const [outcomeFilter, setOutcomeFilter] = useState('all');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    return EVENTS.filter((ev) => {
+      if (tab !== 'all' && ev.category !== tab) return false;
+      if (actorFilter !== 'all' && ev.actor !== actorFilter) return false;
+      if (outcomeFilter !== 'all' && ev.outcome !== outcomeFilter) return false;
+      if (query.trim()) {
+        const q = query.trim().toLowerCase();
+        return (
+          ev.event.toLowerCase().includes(q) ||
+          ev.resource.toLowerCase().includes(q) ||
+          ev.actor.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [tab, query, actorFilter, outcomeFilter]);
+
+  return (
+    <WorkspaceLayout
+      activeNav="audit-logs"
+      breadcrumb="Audit logs"
+      onNavigate={onNavigate}
+    >
+      <div className="hc-dash-header">
+        <div>
+          <h1 className="hc-dash-title">Audit logs</h1>
+          <p className="hc-dash-desc">
+            Trace document activity, financial decisions and system changes.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="hc-rev-outline-btn"
+          onClick={() =>
+            setNotice('Audit export API is not connected in this preview.')
+          }
+        >
+          ↓ Export logs
+        </button>
+      </div>
+
+      {/* Company Row */}
+      <section className="hc-upload-company" aria-label="Accounting company">
+        <div>
+          <div className="hc-upload-company__label">Accounting company</div>
+          <div className="hc-upload-company__name">ABC Enterprises</div>
+        </div>
+        <span className="hc-appr-count">All timestamps in IST (UTC+05:30)</span>
+      </section>
+
+      {notice && (
+        <div className="hc-upload-info-banner" role="status">
+          {notice}
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="hc-docs-tabs" role="tablist" aria-label="Audit categories">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`hc-docs-tab ${tab === t.id ? 'hc-docs-tab--active' : ''}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Toolbar */}
+      <div className="hc-docs-toolbar">
+        <div className="hc-docs-search">
+          <input
+            type="search"
+            className="hc-docs-search__input"
+            style={{ paddingLeft: 12 }}
+            placeholder="Search events, document IDs or users..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search audit events"
+          />
+        </div>
+        <select className="hc-docs-select" aria-label="Date range" defaultValue="7d">
+          <option value="7d">Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+        </select>
+        <select
+          className="hc-docs-select"
+          value={actorFilter}
+          onChange={(e) => setActorFilter(e.target.value)}
+          aria-label="Actor"
+        >
+          <option value="all">All actors</option>
+          <option value="System">System</option>
+          <option value="Syed Mateen">Syed Mateen</option>
+          <option value="Pragya Pandey">Pragya Pandey</option>
+          <option value="Aparajita Singh">Aparajita Singh</option>
+          <option value="MCP client">MCP client</option>
+        </select>
+        <select
+          className="hc-docs-select"
+          value={outcomeFilter}
+          onChange={(e) => setOutcomeFilter(e.target.value)}
+          aria-label="Outcome"
+        >
+          <option value="all">All outcomes</option>
+          <option value="Success">Success</option>
+          <option value="Attention">Attention</option>
+          <option value="Blocked">Blocked</option>
+        </select>
+        <span className="hc-appr-count">248 events</span>
+      </div>
+
+      {/* Table */}
+      <div className="hc-ws-card">
+        <div className="hc-table-wrap">
+          <table className="hc-ws-table hc-docs-table">
+            <thead>
+              <tr>
+                <th>Timestamp ↓</th>
+                <th>Event</th>
+                <th>Actor</th>
+                <th>Resource</th>
+                <th>Source</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="hc-docs-empty">
+                    No audit events match your current filters.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((ev) => (
+                  <tr key={`${ev.time}-${ev.resource}`}>
+                    <td>
+                      <div className="hc-docs-id">{ev.time}</div>
+                      <div className="hc-docs-filename">{ev.date}</div>
+                    </td>
+                    <td>
+                      <div className="hc-docs-id">{ev.event}</div>
+                      <div className="hc-docs-filename">{ev.detail}</div>
+                    </td>
+                    <td>
+                      <span className="hc-ws-status">
+                        <span className="hc-audit-avatar" aria-hidden="true">
+                          {ev.initials}
+                        </span>
+                        <span className="hc-ws-table__vendor">{ev.actor}</span>
+                      </span>
+                    </td>
+                    <td className="hc-docs-id">{ev.resource}</td>
+                    <td className="hc-ws-table__vendor">{ev.source}</td>
+                    <td>
+                      <span className="hc-ws-status">
+                        <span className={`hc-ws-dot hc-ws-dot--${ev.dot}`} />
+                        <span>{ev.outcome}</span>
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      <div className="hc-docs-pagination">
+        <span className="hc-docs-pagination__info">
+          Showing {filtered.length === 0 ? 0 : 1}–{filtered.length} of{' '}
+          {tab === 'all' && !query && actorFilter === 'all' && outcomeFilter === 'all'
+            ? 248
+            : filtered.length}{' '}
+          events
+        </span>
+        <div className="hc-docs-pagination__controls">
+          <span className="hc-docs-rows-label">Rows per page: 8</span>
+          <div className="hc-docs-pages">
+            <button type="button" className="hc-docs-page-btn" disabled aria-label="Previous page">
+              ‹
+            </button>
+            <button type="button" className="hc-docs-page-btn hc-docs-page-btn--active" aria-current="page">
+              1
+            </button>
+            <button type="button" className="hc-docs-page-btn">2</button>
+            <button type="button" className="hc-docs-page-btn">3</button>
+            <button type="button" className="hc-docs-page-btn" aria-label="Next page">
+              ›
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="hc-dash-meta">
+        <span>
+          Audit records are read-only. Select an event to inspect its details.
+        </span>
+      </div>
+    </WorkspaceLayout>
+  );
+};

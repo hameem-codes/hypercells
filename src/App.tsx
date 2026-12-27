@@ -19,6 +19,7 @@ import { ApprovalsPage } from './components/workspace/ApprovalsPage';
 import { DeliveriesPage } from './components/workspace/DeliveriesPage';
 import { MappingsPage } from './components/workspace/MappingsPage';
 import { IntegrationsPage } from './components/workspace/IntegrationsPage';
+import { AuditLogsPage } from './components/workspace/AuditLogsPage';
 
 export const App: React.FC = () => {
   const [path, setPath] = useState<string>(() => window.location.pathname);
@@ -71,6 +72,9 @@ export const App: React.FC = () => {
   }
   if (path === '/workspace/integrations') {
     return <IntegrationsPage onNavigate={navigate} />;
+  }
+  if (path === '/workspace/audit-logs') {
+    return <AuditLogsPage onNavigate={navigate} />;
   }
 
   return (
