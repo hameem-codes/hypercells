@@ -1,0 +1,119 @@
+{
+  "fixture_version": 1,
+  "sample_id": "office_receipt",
+  "filename": "Office_Receipt.jpg",
+  "document_type": "receipt",
+  "ground_truth": {
+    "supplier_name": "Office Mart",
+    "supplier_gstin": null,
+    "supplier_state": "Karnataka",
+    "reference_number": "OM/2026/004",
+    "document_date": "2026-12-19",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "taxable_amount_paise": null,
+    "cgst_paise": null,
+    "sgst_paise": null,
+    "igst_paise": null,
+    "other_charges_paise": null,
+    "grand_total_paise": 145000,
+    "line_items": [
+      {
+        "line_position": 1,
+        "description": "Office Notebooks",
+        "quantity_scaled": 50000,
+        "unit": "pcs",
+        "unit_price_paise": 15000,
+        "taxable_amount_paise": 75000,
+        "tax_rate_bps": null,
+        "cgst_paise": null,
+        "sgst_paise": null,
+        "igst_paise": null,
+        "line_total_paise": 75000
+      },
+      {
+        "line_position": 2,
+        "description": "Ballpoint Pen Packs",
+        "quantity_scaled": 40000,
+        "unit": "packs",
+        "unit_price_paise": 10000,
+        "taxable_amount_paise": 40000,
+        "tax_rate_bps": null,
+        "cgst_paise": null,
+        "sgst_paise": null,
+        "igst_paise": null,
+        "line_total_paise": 40000
+      },
+      {
+        "line_position": 3,
+        "description": "Desk Accessories",
+        "quantity_scaled": 20000,
+        "unit": "pcs",
+        "unit_price_paise": 15000,
+        "taxable_amount_paise": 30000,
+        "tax_rate_bps": null,
+        "cgst_paise": null,
+        "sgst_paise": null,
+        "igst_paise": null,
+        "line_total_paise": 30000
+      }
+    ]
+  },
+  "extracted_result": {
+    "supplier_name": "Office Mart",
+    "supplier_gstin": null,
+    "supplier_state": "Karnataka",
+    "reference_number": "OM/2026/004",
+    "document_date": "2026-12-19",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "taxable_amount_paise": null,
+    "cgst_paise": null,
+    "sgst_paise": null,
+    "igst_paise": null,
+    "other_charges_paise": null,
+    "grand_total_paise": 145000,
+    "line_items": [
+      {
+        "line_position": 1,
+        "description": "Office Notebooks",
+        "quantity_scaled": 50000,
+        "unit": "pcs",
+        "unit_price_paise": 15000,
+        "taxable_amount_paise": 75000,
+        "tax_rate_bps": null,
+        "cgst_paise": null,
+        "sgst_paise": null,
+        "igst_paise": null,
+        "line_total_paise": 75000
+      },
+      {
+        "line_position": 2,
+        "description": "Ballpoint Pen Packs",
+        "quantity_scaled": 40000,
+        "unit": "packs",
+        "unit_price_paise": 10000,
+        "taxable_amount_paise": 40000,
+        "tax_rate_bps": null,
+        "cgst_paise": null,
+        "sgst_paise": null,
+        "igst_paise": null,
+        "line_total_paise": 40000
+      },
+      {
+        "line_position": 3,
+        "description": "Desk Accessories",
+        "quantity_scaled": 20000,
+        "unit": "pcs",
+        "unit_price_paise": 15000,
+        "taxable_amount_paise": 30000,
+        "tax_rate_bps": null,
+        "cgst_paise": null,
+        "sgst_paise": null,
+        "igst_paise": null,
+        "line_total_paise": 30000
+      }
+    ]
+  },
+  "intentional_discrepancies": []
+}

@@ -7,6 +7,7 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
+DEMO_PERMITTED_ENVS = frozenset({"development", "testing"})
 
 
 class Settings(BaseSettings):
@@ -48,6 +49,11 @@ class Settings(BaseSettings):
     demo_user_email: str = "demo@hypercells.app"
     demo_user_password: str = "demo1234"
     demo_user_role: str = "administrator"
+
+    # Simulated extraction provider settings (Phase 1.3)
+    extraction_mode: str = "simulated"
+    demo_dataset_dir: Path = Path("demo")
+    mock_extraction_enabled: bool = True
 
     @field_validator("api_prefix")
     @classmethod
@@ -108,8 +114,21 @@ class Settings(BaseSettings):
 
     @property
     def demo_enabled(self) -> bool:
-        """Demo initialization is strictly forbidden in production."""
-        return bool(self.demo_mode and not self.is_production)
+        """Demo initialization is strictly restricted to explicit local dev/test envs."""
+        return bool(self.demo_mode and self.app_env in DEMO_PERMITTED_ENVS)
+
+    @property
+    def mock_extraction_active(self) -> bool:
+        """Mock extraction is permitted only in explicit local dev/test envs."""
+        return bool(
+            self.mock_extraction_enabled
+            and self.demo_enabled
+            and self.extraction_mode.strip().lower() == "simulated"
+        )
+
+    @property
+    def resolved_demo_dataset_dir(self) -> Path:
+        return self.resolve_path(self.demo_dataset_dir)
 
     def resolve_path(self, raw_path: Path) -> Path:
         """Resolve a configured path relative to the backend project root."""

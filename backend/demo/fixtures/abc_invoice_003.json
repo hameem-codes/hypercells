@@ -1,0 +1,93 @@
+{
+  "fixture_version": 1,
+  "sample_id": "abc_invoice_003",
+  "filename": "ABC_Invoice_003.pdf",
+  "document_type": "invoice",
+  "ground_truth": {
+    "supplier_name": "ABC Industrial Supplies",
+    "supplier_gstin": "29DEMO1111B1Z1",
+    "supplier_state": "Karnataka",
+    "reference_number": "ABC/2026/003",
+    "document_date": "2026-12-15",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "taxable_amount_paise": 300000,
+    "cgst_paise": 27000,
+    "sgst_paise": 27000,
+    "igst_paise": 0,
+    "other_charges_paise": 0,
+    "grand_total_paise": 354000,
+    "line_items": [
+      {
+        "line_position": 1,
+        "description": "Industrial Safety Gloves",
+        "quantity_scaled": 80000,
+        "unit": "pairs",
+        "unit_price_paise": 25000,
+        "taxable_amount_paise": 200000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 18000,
+        "sgst_paise": 18000,
+        "igst_paise": 0,
+        "line_total_paise": 236000
+      },
+      {
+        "line_position": 2,
+        "description": "Protective Safety Helmets",
+        "quantity_scaled": 20000,
+        "unit": "pcs",
+        "unit_price_paise": 50000,
+        "taxable_amount_paise": 100000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 9000,
+        "sgst_paise": 9000,
+        "igst_paise": 0,
+        "line_total_paise": 118000
+      }
+    ]
+  },
+  "extracted_result": {
+    "supplier_name": "ABC Industrial Supplies",
+    "supplier_gstin": "29DEMO1111B1Z1",
+    "supplier_state": "Karnataka",
+    "reference_number": "ABC/2026/003",
+    "document_date": "2026-12-15",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "taxable_amount_paise": 300000,
+    "cgst_paise": 27000,
+    "sgst_paise": 27000,
+    "igst_paise": 0,
+    "other_charges_paise": 0,
+    "grand_total_paise": 354000,
+    "line_items": [
+      {
+        "line_position": 1,
+        "description": "Industrial Safety Gloves",
+        "quantity_scaled": 80000,
+        "unit": "pairs",
+        "unit_price_paise": 25000,
+        "taxable_amount_paise": 200000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 18000,
+        "sgst_paise": 18000,
+        "igst_paise": 0,
+        "line_total_paise": 236000
+      },
+      {
+        "line_position": 2,
+        "description": "Protective Safety Helmets",
+        "quantity_scaled": 20000,
+        "unit": "pcs",
+        "unit_price_paise": 50000,
+        "taxable_amount_paise": 100000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 9000,
+        "sgst_paise": 9000,
+        "igst_paise": 0,
+        "line_total_paise": 118000
+      }
+    ]
+  },
+  "intentional_discrepancies": []
+}

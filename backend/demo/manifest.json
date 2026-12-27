@@ -1,0 +1,45 @@
+{
+  "manifest_version": 1,
+  "samples": [
+    {
+      "sample_id": "abc_invoice_001",
+      "document_path": "documents/ABC_Invoice_001.pdf",
+      "fixture_path": "fixtures/abc_invoice_001.json",
+      "sha256": "29f32e6b83c580c44bb9d7d6d5e90b9a7a8d057f05c7b77bd0541cfe515a7467",
+      "mime_type": "application/pdf",
+      "file_size_bytes": 2871,
+      "document_type": "invoice",
+      "fixture_version": 1
+    },
+    {
+      "sample_id": "metro_invoice_002",
+      "document_path": "documents/Metro_Invoice_002.pdf",
+      "fixture_path": "fixtures/metro_invoice_002.json",
+      "sha256": "7942c4076dfbae46f4c495e9d9a7d72ab8575f22a3c503ac611d4108a9163123",
+      "mime_type": "application/pdf",
+      "file_size_bytes": 2895,
+      "document_type": "invoice",
+      "fixture_version": 1
+    },
+    {
+      "sample_id": "abc_invoice_003",
+      "document_path": "documents/ABC_Invoice_003.pdf",
+      "fixture_path": "fixtures/abc_invoice_003.json",
+      "sha256": "f207068d9532353c529d25d7396a0ed6a0f8978e7f38e8876b462582bca1acb3",
+      "mime_type": "application/pdf",
+      "file_size_bytes": 2871,
+      "document_type": "invoice",
+      "fixture_version": 1
+    },
+    {
+      "sample_id": "office_receipt",
+      "document_path": "documents/Office_Receipt.jpg",
+      "fixture_path": "fixtures/office_receipt.json",
+      "sha256": "f8150438a1b4dbb2bf436e2ac5f8736375b5fadb35fc821f95bb6e2d7e228000",
+      "mime_type": "image/jpeg",
+      "file_size_bytes": 68203,
+      "document_type": "receipt",
+      "fixture_version": 1
+    }
+  ]
+}

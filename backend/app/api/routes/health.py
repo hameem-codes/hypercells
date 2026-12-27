@@ -12,6 +12,7 @@ from app.schemas.health import (
     ReadinessChecks,
     ReadinessResponse,
 )
+from app.services.extraction.registry import get_extraction_provider
 from app.services.storage import LocalStorageService
 
 router = APIRouter(tags=["system"])
@@ -66,11 +67,13 @@ def ready(request: Request, response: Response) -> ReadinessResponse:
 @router.get("/meta", response_model=MetaResponse)
 def meta(request: Request) -> MetaResponse:
     settings: Settings = request.app.state.settings
+    provider = get_extraction_provider(settings)
     return MetaResponse(
         version=settings.app_version,
         environment=settings.app_env,
-        demo_mode=settings.demo_mode,
+        demo_mode=settings.demo_enabled,
         extraction_mode="simulated",
+        mock_provider_ready=provider.is_available(),
         supported_document_types=["invoice", "receipt"],
         features=FeatureAvailability(
             authentication=True,

@@ -38,5 +38,6 @@ class MetaResponse(BaseModel):
     environment: str
     demo_mode: bool
     extraction_mode: Literal["simulated"]
+    mock_provider_ready: bool
     supported_document_types: list[str]
     features: FeatureAvailability

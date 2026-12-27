@@ -1,0 +1,93 @@
+{
+  "fixture_version": 1,
+  "sample_id": "metro_invoice_002",
+  "filename": "Metro_Invoice_002.pdf",
+  "document_type": "invoice",
+  "ground_truth": {
+    "supplier_name": "Metro Office Supplies",
+    "supplier_gstin": "27DEMO2222C1Z2",
+    "supplier_state": "Maharashtra",
+    "reference_number": "METRO/2026/002",
+    "document_date": "2026-12-12",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "taxable_amount_paise": 500000,
+    "cgst_paise": 0,
+    "sgst_paise": 0,
+    "igst_paise": 90000,
+    "other_charges_paise": 0,
+    "grand_total_paise": 590000,
+    "line_items": [
+      {
+        "line_position": 1,
+        "description": "Office Printer Paper",
+        "quantity_scaled": 100000,
+        "unit": "reams",
+        "unit_price_paise": 30000,
+        "taxable_amount_paise": 300000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 0,
+        "sgst_paise": 0,
+        "igst_paise": 54000,
+        "line_total_paise": 354000
+      },
+      {
+        "line_position": 2,
+        "description": "Desktop Organizers",
+        "quantity_scaled": 100000,
+        "unit": "pcs",
+        "unit_price_paise": 20000,
+        "taxable_amount_paise": 200000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 0,
+        "sgst_paise": 0,
+        "igst_paise": 36000,
+        "line_total_paise": 236000
+      }
+    ]
+  },
+  "extracted_result": {
+    "supplier_name": "Metro Office Supplies",
+    "supplier_gstin": "27DEMO2222C1Z2",
+    "supplier_state": "Maharashtra",
+    "reference_number": "METRO/2026/002",
+    "document_date": "2026-12-12",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "taxable_amount_paise": 500000,
+    "cgst_paise": 0,
+    "sgst_paise": 0,
+    "igst_paise": 90000,
+    "other_charges_paise": 0,
+    "grand_total_paise": 590000,
+    "line_items": [
+      {
+        "line_position": 1,
+        "description": "Office Printer Paper",
+        "quantity_scaled": 100000,
+        "unit": "reams",
+        "unit_price_paise": 30000,
+        "taxable_amount_paise": 300000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 0,
+        "sgst_paise": 0,
+        "igst_paise": 54000,
+        "line_total_paise": 354000
+      },
+      {
+        "line_position": 2,
+        "description": "Desktop Organizers",
+        "quantity_scaled": 100000,
+        "unit": "pcs",
+        "unit_price_paise": 20000,
+        "taxable_amount_paise": 200000,
+        "tax_rate_bps": 1800,
+        "cgst_paise": 0,
+        "sgst_paise": 0,
+        "igst_paise": 36000,
+        "line_total_paise": 236000
+      }
+    ]
+  },
+  "intentional_discrepancies": []
+}
