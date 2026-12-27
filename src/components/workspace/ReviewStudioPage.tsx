@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog, DetailDrawer } from '../shared/InteractiveUI';
+import { WorkspaceLayout } from './WorkspaceLayout';
 import { canRequestApproval } from '../../lib/approvals/helpers';
 import { ApiClientError, apiClient } from '../../lib/api/client';
 import type {
@@ -73,81 +74,6 @@ interface DraftState {
   grand_total: string;
   line_items: DraftLine[];
 }
-
-const revIconProps = {
-  width: 18,
-  height: 18,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.7,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-  'aria-hidden': true as const,
-};
-
-const MINI_NAV = [
-  {
-    id: 'dashboard',
-    path: '/workspace/dashboard',
-    label: 'Dashboard',
-    icon: (
-      <svg {...revIconProps}>
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-    ),
-  },
-  {
-    id: 'upload',
-    path: '/workspace/upload',
-    label: 'Upload',
-    icon: (
-      <svg {...revIconProps}>
-        <path d="M12 16V4" />
-        <path d="m7 9 5-5 5 5" />
-        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-      </svg>
-    ),
-  },
-  {
-    id: 'documents',
-    path: '/workspace/documents',
-    label: 'Documents',
-    icon: (
-      <svg {...revIconProps}>
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <path d="M14 2v6h6" />
-        <path d="M8 13h8" />
-        <path d="M8 17h5" />
-      </svg>
-    ),
-  },
-  {
-    id: 'approvals',
-    path: '/workspace/approvals',
-    label: 'Approvals',
-    icon: (
-      <svg {...revIconProps}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="m8.5 12.2 2.4 2.4 4.8-5" />
-      </svg>
-    ),
-  },
-  {
-    id: 'deliveries',
-    path: '/workspace/deliveries',
-    label: 'Deliveries',
-    icon: (
-      <svg {...revIconProps}>
-        <path d="M22 2 11 13" />
-        <path d="m22 2-7 20-4-9-9-4 20-7z" />
-      </svg>
-    ),
-  },
-];
 
 function detailToDraft(doc: DocumentDetailResponse): DraftState {
   const rev = doc.revision;
@@ -226,7 +152,7 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   onNavigate,
   documentId,
 }) => {
-  const { user, refreshSummary, handleUnauthorized } = useAuth();
+  const { refreshSummary, handleUnauthorized } = useAuth();
   const [doc, setDoc] = useState<DocumentDetailResponse | null>(null);
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [baselineJson, setBaselineJson] = useState<string>('');
@@ -518,87 +444,18 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
   const hasFieldError = (field: string) =>
     findings.some((f) => f.blocking && f.related_field === field);
 
-  const initials = (user?.name ?? 'U')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-
   const contentUrl = doc ? apiClient.getDocumentContentUrl(doc.id) : '';
   const isPdf = doc?.mime_type === 'application/pdf';
 
   return (
-    <div className="hc-rev">
-      {/* Collapsed Icon-Only Sidebar (Desktop) */}
-      <aside className="hc-rev-sidebar" aria-label="Workspace navigation">
-        <a
-          href="/"
-          className="hc-rev-sidebar__logo"
-          aria-label="hypercells. home"
-          onClick={(e) => {
-            e.preventDefault();
-            safeNavigate('/');
-          }}
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="2.2" y="2.2" width="8.2" height="8.2" rx="1.8" stroke="#E4ECE8" strokeWidth="1.6" />
-            <rect x="13.6" y="2.2" width="8.2" height="8.2" rx="1.8" stroke="#E4ECE8" strokeWidth="1.6" />
-            <rect x="2.2" y="13.6" width="8.2" height="8.2" rx="1.8" fill="#A8CDB9" stroke="#E4ECE8" strokeWidth="1.6" />
-            <rect x="13.6" y="13.6" width="8.2" height="8.2" rx="1.8" stroke="#E4ECE8" strokeWidth="1.6" />
-          </svg>
-        </a>
-
-        <div className="hc-rev-sidebar__nav">
-          {MINI_NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`hc-rev-sidebar__btn ${
-                item.id === 'documents' ? 'hc-rev-sidebar__btn--active' : ''
-              }`}
-              title={item.label}
-              aria-label={item.label}
-              onClick={() => safeNavigate(item.path)}
-            >
-              {item.icon}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className="hc-rev-sidebar__avatar"
-          title={user?.name ?? 'Account'}
-          onClick={() => safeNavigate('/workspace/account')}
-        >
-          {initials}
-        </button>
-      </aside>
-
-      {/* Main Studio Shell */}
+    <WorkspaceLayout
+      activeNav="documents"
+      breadcrumb={doc ? doc.document_ref : 'Review studio'}
+      breadcrumbGroup="Documents"
+      flush
+      onNavigate={safeNavigate}
+    >
       <div className="hc-rev-main">
-        <header className="hc-rev-topbar">
-          <div className="hc-ws-breadcrumb">
-            <button
-              type="button"
-              className="hc-rev-mobile-back"
-              aria-label="Back to documents"
-              onClick={() => safeNavigate('/workspace/documents')}
-            >
-              ←
-            </button>
-            <span className="hc-ws-breadcrumb__muted">Documents</span>
-            <span className="hc-ws-breadcrumb__sep">/</span>
-            <span className="hc-ws-breadcrumb__current">
-              {doc ? doc.document_ref : 'Review studio'}
-            </span>
-          </div>
-          <div className="hc-ws-connection" title="Local prototype (simulated extraction)">
-            <span className="hc-ws-dot hc-ws-dot--neutral" />
-            <span className="hc-ws-connection__text">Simulated extraction mode</span>
-          </div>
-        </header>
 
         {!documentId || loading || error || !doc || !draft ? (
           <div className="hc-ws-content">
@@ -1406,6 +1263,6 @@ export const ReviewStudioPage: React.FC<ReviewStudioPageProps> = ({
         onCancel={() => setRequestOpen(false)}
         onConfirm={() => void handleRequestApproval()}
       />
-    </div>
+    </WorkspaceLayout>
   );
 };

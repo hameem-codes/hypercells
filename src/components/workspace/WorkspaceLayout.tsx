@@ -159,6 +159,7 @@ interface WorkspaceLayoutProps {
   activeNav: string;
   breadcrumb: string;
   breadcrumbGroup?: string;
+  flush?: boolean;
   onNavigate: (path: string) => void;
   children: React.ReactNode;
 }
@@ -167,6 +168,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   activeNav,
   breadcrumb,
   breadcrumbGroup = 'Workspace',
+  flush = false,
   onNavigate,
   children,
 }) => {
@@ -416,7 +418,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           </div>
         </header>
 
-        <main key={activeNav} className="hc-ws-content">{children}</main>
+        <main
+          key={activeNav}
+          className={`hc-ws-content ${flush ? 'hc-ws-content--flush' : ''}`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
