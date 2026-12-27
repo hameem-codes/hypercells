@@ -75,6 +75,11 @@ class Document(Base):
     )
     current_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
+    extraction_outcome: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    extraction_source: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    failure_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    failure_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=utc_now, onupdate=utc_now
@@ -180,10 +185,10 @@ class LineItem(Base):
     unit: Mapped[str | None] = mapped_column(String(32), nullable=True)
     unit_price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     taxable_amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    tax_rate_bps: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    cgst_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
-    sgst_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
-    igst_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    tax_rate_bps: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cgst_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    sgst_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    igst_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     line_total_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
     revision: Mapped["DocumentRevision"] = relationship(back_populates="line_items")

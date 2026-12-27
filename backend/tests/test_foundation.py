@@ -134,7 +134,7 @@ def test_meta_endpoint_accuracy_and_no_secrets(client: TestClient, isolated_sett
     assert body["supported_document_types"] == ["invoice", "receipt"]
     assert body["features"] == {
         "authentication": True,
-        "document_upload": False,
+        "document_upload": True,
         "mock_extraction": False,
         "validation": False,
         "approvals": False,

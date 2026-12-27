@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Generic, TypeVar
 
 from pydantic import BaseModel
@@ -36,10 +36,103 @@ class DocumentListItem(BaseModel):
     document_ref: str
     original_filename: str
     document_type: str
+    supplier_name: str | None = None
+    reference_number: str | None = None
+    document_date: date | None = None
     lifecycle_status: str
+    extraction_outcome: str | None = None
+    extraction_source: str | None = None
+    grand_total_paise: int | None = None
+    currency: str | None = None
     current_revision: int
+    failure_code: str | None = None
+    failure_message: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class DocumentLineItemResponse(BaseModel):
+    id: str
+    line_position: int
+    description: str
+    quantity_scaled: int
+    unit: str | None = None
+    unit_price_paise: int
+    taxable_amount_paise: int
+    tax_rate_bps: int | None = None
+    cgst_paise: int | None = None
+    sgst_paise: int | None = None
+    igst_paise: int | None = None
+    line_total_paise: int
+
+
+class DocumentRevisionResponse(BaseModel):
+    id: str
+    revision_number: int
+    supplier_name: str | None = None
+    supplier_gstin: str | None = None
+    reference_number: str | None = None
+    document_date: date | None = None
+    place_of_supply: str | None = None
+    currency: str
+    taxable_amount_paise: int | None = None
+    cgst_paise: int | None = None
+    sgst_paise: int | None = None
+    igst_paise: int | None = None
+    other_charges_paise: int | None = None
+    grand_total_paise: int | None = None
+    extraction_source: str
+    created_at: datetime
+    line_items: list[DocumentLineItemResponse]
+
+
+class DocumentDetailResponse(BaseModel):
+    id: str
+    document_ref: str
+    original_filename: str
+    mime_type: str
+    file_size_bytes: int
+    document_type: str
+    lifecycle_status: str
+    extraction_outcome: str | None = None
+    extraction_source: str | None = None
+    current_revision: int
+    failure_code: str | None = None
+    failure_message: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    revision: DocumentRevisionResponse | None = None
+
+
+class DocumentListResponse(BaseModel):
+    items: list[DocumentListItem]
+    total: int
+    page: int
+    page_size: int
+    status_counts: dict[str, int]
+
+
+class UploadFileOutcomeResponse(BaseModel):
+    filename: str
+    outcome: str
+    document_id: str | None = None
+    document_reference: str | None = None
+    status: str | None = None
+    extraction_outcome: str | None = None
+    error_code: str | None = None
+    message: str | None = None
+
+
+class UploadSummaryResponse(BaseModel):
+    accepted: int
+    duplicates: int
+    rejected: int
+    failed: int
+
+
+class UploadBatchResponse(BaseModel):
+    items: list[UploadFileOutcomeResponse]
+    summary: UploadSummaryResponse
 
 
 class ApprovalListItem(BaseModel):

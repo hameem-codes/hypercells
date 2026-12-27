@@ -22,7 +22,6 @@ from app.schemas.workspace import (
     AuditEventListItem,
     CollectionResponse,
     DeliveryListItem,
-    DocumentListItem,
     MappingListItem,
     WorkspaceSettingsResponse,
     WorkspaceSummaryResponse,
@@ -115,36 +114,6 @@ def workspace_settings(
         currency=row.currency,
         updated_at=row.updated_at,
     )
-
-
-@router.get("/documents", response_model=CollectionResponse[DocumentListItem])
-def list_documents(
-    company: Company = Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> CollectionResponse[DocumentListItem]:
-    rows = (
-        db.execute(
-            select(Document)
-            .where(Document.company_id == company.id)
-            .order_by(Document.created_at.desc())
-        )
-        .scalars()
-        .all()
-    )
-    items = [
-        DocumentListItem(
-            id=row.id,
-            document_ref=row.document_ref,
-            original_filename=row.original_filename,
-            document_type=row.document_type.value,
-            lifecycle_status=row.lifecycle_status.value,
-            current_revision=row.current_revision,
-            created_at=row.created_at,
-            updated_at=row.updated_at,
-        )
-        for row in rows
-    ]
-    return CollectionResponse(items=items, total=len(items))
 
 
 @router.get("/approvals", response_model=CollectionResponse[ApprovalListItem])

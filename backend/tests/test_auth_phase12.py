@@ -174,7 +174,12 @@ def test_login_me_logout_and_replay_rejection(demo_client: TestClient, demo_sett
     ):
         resp = demo_client.get(path)
         assert resp.status_code == 200
-        assert resp.json() == {"items": [], "total": 0}
+        payload = resp.json()
+        assert payload["items"] == []
+        assert payload["total"] == 0
+        if path == "/api/v1/documents":
+            assert payload["page"] == 1
+            assert payload["status_counts"]["all"] == 0
 
     # Audit events contain the genuine login event only (no secrets/tokens)
     audit_resp = demo_client.get("/api/v1/audit-events")

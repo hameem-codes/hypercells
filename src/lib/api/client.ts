@@ -5,13 +5,16 @@ import type {
   AuthSessionResponse,
   CollectionResponse,
   DeliveryListItem,
-  DocumentListItem,
+  DocumentDetailResponse,
+  DocumentListParams,
+  DocumentListResponse,
   HealthResponse,
   LoginRequest,
   LogoutResponse,
   MappingListItem,
   MetaResponse,
   ReadinessResponse,
+  UploadBatchResponse,
   WorkspaceSettingsResponse,
   WorkspaceSummaryResponse,
 } from './types';
@@ -139,8 +142,34 @@ export function createApiClient(config: ApiClientConfig = {}) {
       request<WorkspaceSummaryResponse>('/workspace/summary', { signal }),
     getWorkspaceSettings: (signal?: AbortSignal) =>
       request<WorkspaceSettingsResponse>('/workspace/settings', { signal }),
-    getDocuments: (signal?: AbortSignal) =>
-      request<CollectionResponse<DocumentListItem>>('/documents', { signal }),
+    getDocuments: (params: DocumentListParams = {}, signal?: AbortSignal) => {
+      const qs = new URLSearchParams();
+      if (params.search?.trim()) qs.set('search', params.search.trim());
+      if (params.lifecycle_status && params.lifecycle_status !== 'all') {
+        qs.set('lifecycle_status', params.lifecycle_status);
+      }
+      if (params.document_type && params.document_type !== 'all') {
+        qs.set('document_type', params.document_type);
+      }
+      if (params.page) qs.set('page', String(params.page));
+      if (params.page_size) qs.set('page_size', String(params.page_size));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<DocumentListResponse>(`/documents${suffix}`, { signal });
+    },
+    getDocumentDetail: (documentId: string, signal?: AbortSignal) =>
+      request<DocumentDetailResponse>(`/documents/${encodeURIComponent(documentId)}`, { signal }),
+    getDocumentContentUrl: (documentId: string) =>
+      `${baseUrl}/documents/${encodeURIComponent(documentId)}/content`,
+    uploadDocuments: (files: File[], signal?: AbortSignal) => {
+      const formData = new FormData();
+      files.forEach((file) => formData.append('files', file, file.name));
+      return request<UploadBatchResponse>('/documents/upload', {
+        method: 'POST',
+        formData,
+        timeoutMs: 60_000,
+        signal,
+      });
+    },
     getApprovals: (signal?: AbortSignal) =>
       request<CollectionResponse<ApprovalListItem>>('/approvals', { signal }),
     getDeliveries: (signal?: AbortSignal) =>

@@ -33,12 +33,21 @@ export interface FeatureAvailability {
   mcp_integration: boolean;
 }
 
+export interface UploadLimits {
+  max_file_size_bytes: number;
+  max_files_per_batch: number;
+  max_batch_size_bytes: number;
+  supported_extensions: string[];
+}
+
 export interface MetaResponse {
   version: string;
   environment: string;
   demo_mode: boolean;
   extraction_mode: 'simulated';
+  mock_provider_ready: boolean;
   supported_document_types: string[];
+  upload_limits: UploadLimits;
   features: FeatureAvailability;
 }
 
@@ -96,10 +105,111 @@ export interface DocumentListItem {
   document_ref: string;
   original_filename: string;
   document_type: string;
+  supplier_name: string | null;
+  reference_number: string | null;
+  document_date: string | null;
   lifecycle_status: string;
+  extraction_outcome: string | null;
+  extraction_source: string | null;
+  grand_total_paise: number | null;
+  currency: string | null;
   current_revision: number;
+  failure_code: string | null;
+  failure_message: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface DocumentLineItemResponse {
+  id: string;
+  line_position: number;
+  description: string;
+  quantity_scaled: number;
+  unit: string | null;
+  unit_price_paise: number;
+  taxable_amount_paise: number;
+  tax_rate_bps: number | null;
+  cgst_paise: number | null;
+  sgst_paise: number | null;
+  igst_paise: number | null;
+  line_total_paise: number;
+}
+
+export interface DocumentRevisionResponse {
+  id: string;
+  revision_number: number;
+  supplier_name: string | null;
+  supplier_gstin: string | null;
+  reference_number: string | null;
+  document_date: string | null;
+  place_of_supply: string | null;
+  currency: string;
+  taxable_amount_paise: number | null;
+  cgst_paise: number | null;
+  sgst_paise: number | null;
+  igst_paise: number | null;
+  other_charges_paise: number | null;
+  grand_total_paise: number | null;
+  extraction_source: string;
+  created_at: string;
+  line_items: DocumentLineItemResponse[];
+}
+
+export interface DocumentDetailResponse {
+  id: string;
+  document_ref: string;
+  original_filename: string;
+  mime_type: string;
+  file_size_bytes: number;
+  document_type: string;
+  lifecycle_status: string;
+  extraction_outcome: string | null;
+  extraction_source: string | null;
+  current_revision: number;
+  failure_code: string | null;
+  failure_message: string | null;
+  created_at: string;
+  updated_at: string;
+  revision: DocumentRevisionResponse | null;
+}
+
+export interface DocumentListResponse {
+  items: DocumentListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  status_counts: Record<string, number>;
+}
+
+export interface DocumentListParams {
+  search?: string;
+  lifecycle_status?: string;
+  document_type?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface UploadFileOutcomeResponse {
+  filename: string;
+  outcome: 'accepted' | 'duplicate' | 'rejected' | 'failed';
+  document_id: string | null;
+  document_reference: string | null;
+  status: string | null;
+  extraction_outcome: string | null;
+  error_code: string | null;
+  message: string | null;
+}
+
+export interface UploadSummaryResponse {
+  accepted: number;
+  duplicates: number;
+  rejected: number;
+  failed: number;
+}
+
+export interface UploadBatchResponse {
+  items: UploadFileOutcomeResponse[];
+  summary: UploadSummaryResponse;
 }
 
 export interface ApprovalListItem {

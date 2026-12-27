@@ -11,6 +11,7 @@ from app.schemas.health import (
     MetaResponse,
     ReadinessChecks,
     ReadinessResponse,
+    UploadLimits,
 )
 from app.services.extraction.registry import get_extraction_provider
 from app.services.storage import LocalStorageService
@@ -68,17 +69,24 @@ def ready(request: Request, response: Response) -> ReadinessResponse:
 def meta(request: Request) -> MetaResponse:
     settings: Settings = request.app.state.settings
     provider = get_extraction_provider(settings)
+    provider_ready = provider.is_available()
     return MetaResponse(
         version=settings.app_version,
         environment=settings.app_env,
         demo_mode=settings.demo_enabled,
         extraction_mode="simulated",
-        mock_provider_ready=provider.is_available(),
+        mock_provider_ready=provider_ready,
         supported_document_types=["invoice", "receipt"],
+        upload_limits=UploadLimits(
+            max_file_size_bytes=settings.max_upload_size_bytes,
+            max_files_per_batch=settings.max_files_per_batch,
+            max_batch_size_bytes=settings.max_batch_size_bytes,
+            supported_extensions=settings.supported_upload_extensions,
+        ),
         features=FeatureAvailability(
             authentication=True,
-            document_upload=False,
-            mock_extraction=False,
+            document_upload=True,
+            mock_extraction=provider_ready,
             validation=False,
             approvals=False,
             csv_export=False,

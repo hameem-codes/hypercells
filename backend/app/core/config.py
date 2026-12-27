@@ -35,7 +35,16 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost:5173",
     ]
-    max_upload_size_bytes: int = 10 * 1024 * 1024  # 10 MiB
+    max_upload_size_bytes: int = 20 * 1024 * 1024  # 20 MiB per file
+    max_files_per_batch: int = 10
+    max_batch_size_bytes: int = 100 * 1024 * 1024  # 100 MiB aggregate
+    max_image_pixels: int = 40_000_000
+    supported_upload_extensions: list[str] = [".pdf", ".jpg", ".jpeg", ".png"]
+    supported_upload_mime_types: list[str] = [
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+    ]
 
     # Local prototype session cookie settings
     session_cookie_name: str = "hc_session"

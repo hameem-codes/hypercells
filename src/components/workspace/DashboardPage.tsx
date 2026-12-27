@@ -5,6 +5,12 @@ import { ApiClientError, apiClient } from '../../lib/api/client';
 import type { DocumentListItem } from '../../lib/api/types';
 import { useAuth } from '../../lib/auth/AuthContext';
 import { createEmptyWorkspaceSummary, toStatusBreakdown } from '../../lib/auth/helpers';
+import {
+  formatDocumentType,
+  formatLifecycleStatus,
+  formatPaiseINR,
+  lifecycleStatusDot,
+} from '../../lib/documents/helpers';
 
 interface DashboardPageProps {
   onNavigate: (path: string) => void;
@@ -289,20 +295,45 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <thead>
                 <tr>
                   <th>Document</th>
-                  <th>File</th>
+                  <th>Supplier</th>
                   <th>Type</th>
+                  <th style={{ textAlign: 'right' }}>Amount</th>
                   <th>Status</th>
-                  <th>Updated</th>
+                  <th>Uploaded</th>
                 </tr>
               </thead>
               <tbody>
                 {recentDocs.map((doc) => (
-                  <tr key={doc.id}>
-                    <td>{doc.document_ref}</td>
-                    <td className="hc-ws-table__vendor">{doc.original_filename}</td>
-                    <td className="hc-ws-table__vendor">{doc.document_type}</td>
-                    <td>{doc.lifecycle_status}</td>
-                    <td className="hc-ws-table__time">{doc.updated_at}</td>
+                  <tr
+                    key={doc.id}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() =>
+                      onNavigate(`/workspace/documents/${encodeURIComponent(doc.id)}`)
+                    }
+                  >
+                    <td className="hc-docs-id">{doc.document_ref}</td>
+                    <td className="hc-ws-table__vendor">
+                      {doc.supplier_name ?? doc.original_filename}
+                    </td>
+                    <td className="hc-ws-table__vendor">
+                      {formatDocumentType(doc.document_type)}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      {formatPaiseINR(doc.grand_total_paise)}
+                    </td>
+                    <td>
+                      <span className="hc-ws-status">
+                        <span
+                          className={`hc-ws-dot hc-ws-dot--${lifecycleStatusDot(
+                            doc.lifecycle_status
+                          )}`}
+                        />
+                        <span>{formatLifecycleStatus(doc.lifecycle_status)}</span>
+                      </span>
+                    </td>
+                    <td className="hc-ws-table__time">
+                      {new Date(doc.created_at).toLocaleDateString('en-IN')}
+                    </td>
                   </tr>
                 ))}
               </tbody>

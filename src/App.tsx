@@ -26,6 +26,7 @@ import { EvaluationLabPage } from './components/workspace/EvaluationLabPage';
 import { WorkspaceLayout } from './components/workspace/WorkspaceLayout';
 import { AuthProvider, useAuth } from './lib/auth/AuthContext';
 import { isWorkspaceRoute } from './lib/auth/helpers';
+import { extractDocumentIdFromRoute } from './lib/documents/helpers';
 
 const AppRoutes: React.FC = () => {
   const { status, error, refreshSession } = useAuth();
@@ -130,6 +131,10 @@ const AppRoutes: React.FC = () => {
     }
     if (path === '/workspace/documents/review') {
       return <ReviewStudioPage onNavigate={navigate} />;
+    }
+    const routeDocumentId = extractDocumentIdFromRoute(path);
+    if (routeDocumentId) {
+      return <ReviewStudioPage onNavigate={navigate} documentId={routeDocumentId} />;
     }
     if (path === '/workspace/approvals') {
       return <ApprovalsPage onNavigate={navigate} />;

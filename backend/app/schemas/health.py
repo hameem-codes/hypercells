@@ -33,6 +33,13 @@ class FeatureAvailability(BaseModel):
     mcp_integration: bool
 
 
+class UploadLimits(BaseModel):
+    max_file_size_bytes: int
+    max_files_per_batch: int
+    max_batch_size_bytes: int
+    supported_extensions: list[str]
+
+
 class MetaResponse(BaseModel):
     version: str
     environment: str
@@ -40,4 +47,5 @@ class MetaResponse(BaseModel):
     extraction_mode: Literal["simulated"]
     mock_provider_ready: bool
     supported_document_types: list[str]
+    upload_limits: UploadLimits
     features: FeatureAvailability
